@@ -77,14 +77,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
+      { title: "Time to Depth Convertor" },
+      { name: "description", content: "Depth Mapper converts seismic TWT to depth using layered velocity models." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { property: "og:title", content: "Time to Depth Convertor" },
+      { property: "og:description", content: "Depth Mapper converts seismic TWT to depth using layered velocity models." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "Time to Depth Convertor" },
+      { name: "twitter:description", content: "Depth Mapper converts seismic TWT to depth using layered velocity models." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/e88794bc-6ca7-4b07-989a-bb57b9470a35" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/e88794bc-6ca7-4b07-989a-bb57b9470a35" },
     ],
     links: [
       {
