@@ -184,13 +184,10 @@ function Index() {
             <CardContent>
               <Tabs value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
                 <TabsList className="grid grid-cols-3 w-full">
-                  <TabsTrigger value="constant">Constant</TabsTrigger>
                   <TabsTrigger value="dix">Dix (RMS)</TabsTrigger>
                   <TabsTrigger value="checkshot">Checkshot</TabsTrigger>
+                  <TabsTrigger value="constant">Constant</TabsTrigger>
                 </TabsList>
-                <TabsContent value="constant" className="pt-3">
-                  <p className="text-xs text-muted-foreground">Edit layers manually below. Each layer holds a constant interval velocity.</p>
-                </TabsContent>
                 <TabsContent value="dix" className="pt-3 space-y-2">
                   <Label className="text-xs">TWT (ms), Vrms (m/s)</Label>
                   <textarea
@@ -206,6 +203,9 @@ function Index() {
                     value={csText} onChange={(e) => setCsText(e.target.value)}
                   />
                   <Button size="sm" onClick={applyCheckshot}>Calibrate model</Button>
+                </TabsContent>
+                <TabsContent value="constant" className="pt-3">
+                  <p className="text-xs text-muted-foreground">Edit layers manually below. Each layer holds a constant interval velocity.</p>
                 </TabsContent>
               </Tabs>
             </CardContent>
