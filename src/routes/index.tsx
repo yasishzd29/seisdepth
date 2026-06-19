@@ -44,7 +44,7 @@ const DEFAULT_LAYERS: Layer[] = [
 function Index() {
   const [layers, setLayers] = useState<Layer[]>(DEFAULT_LAYERS);
   const [maxTwt, setMaxTwt] = useState(12000);
-  const [mode, setMode] = useState<"constant" | "dix" | "checkshot">("constant");
+  const [mode, setMode] = useState<"constant" | "dix" | "checkshot">("dix");
   const [rmsText, setRmsText] = useState("0,1500\n800,1650\n1600,2100\n2400,2600\n3400,3100\n4600,3500");
   const [csText, setCsText] = useState("0,0\n800,600\n1600,1500\n2400,3000\n3400,5000\n4600,7500");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -184,13 +184,10 @@ function Index() {
             <CardContent>
               <Tabs value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
                 <TabsList className="grid grid-cols-3 w-full">
-                  <TabsTrigger value="constant">Constant</TabsTrigger>
                   <TabsTrigger value="dix">Dix (RMS)</TabsTrigger>
                   <TabsTrigger value="checkshot">Checkshot</TabsTrigger>
+                  <TabsTrigger value="constant">Constant</TabsTrigger>
                 </TabsList>
-                <TabsContent value="constant" className="pt-3">
-                  <p className="text-xs text-muted-foreground">Edit layers manually below. Each layer holds a constant interval velocity.</p>
-                </TabsContent>
                 <TabsContent value="dix" className="pt-3 space-y-2">
                   <Label className="text-xs">TWT (ms), Vrms (m/s)</Label>
                   <textarea
@@ -206,6 +203,9 @@ function Index() {
                     value={csText} onChange={(e) => setCsText(e.target.value)}
                   />
                   <Button size="sm" onClick={applyCheckshot}>Calibrate model</Button>
+                </TabsContent>
+                <TabsContent value="constant" className="pt-3">
+                  <p className="text-xs text-muted-foreground">Edit layers manually below. Each layer holds a constant interval velocity.</p>
                 </TabsContent>
               </Tabs>
             </CardContent>
