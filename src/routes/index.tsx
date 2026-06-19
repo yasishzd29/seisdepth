@@ -44,7 +44,7 @@ const DEFAULT_LAYERS: Layer[] = [
 function Index() {
   const [layers, setLayers] = useState<Layer[]>(DEFAULT_LAYERS);
   const [maxTwt, setMaxTwt] = useState(12000);
-  const [mode, setMode] = useState<"constant" | "dix" | "checkshot">("constant");
+  const [mode, setMode] = useState<"constant" | "dix" | "checkshot">("dix");
   const [rmsText, setRmsText] = useState("0,1500\n800,1650\n1600,2100\n2400,2600\n3400,3100\n4600,3500");
   const [csText, setCsText] = useState("0,0\n800,600\n1600,1500\n2400,3000\n3400,5000\n4600,7500");
   const fileRef = useRef<HTMLInputElement>(null);
