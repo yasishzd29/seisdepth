@@ -264,7 +264,18 @@ function Index() {
               <Upload className="size-4" /> Import CSV
             </Button>
             <Button variant="outline" size="sm" onClick={exportCsv}><Download className="size-4" /> CSV</Button>
-            <Button variant="outline" size="sm" onClick={exportSvg}><Download className="size-4" /> SVG</Button>
+            <Select value={String(exportDpi)} onValueChange={(v) => setExportDpi(Number(v))}>
+              <SelectTrigger className="h-9 w-[110px]" aria-label="PNG export DPI">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="96">96 DPI (web)</SelectItem>
+                <SelectItem value="150">150 DPI</SelectItem>
+                <SelectItem value="300">300 DPI (print)</SelectItem>
+                <SelectItem value="600">600 DPI</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button variant="outline" size="sm" onClick={exportProfilePng}><Download className="size-4" /> PNG</Button>
             <SavedModels layers={layers} onLoad={(ls) => setLayers(ls.map((l) => ({ ...l, id: uid() })))} />
             <AuthHeaderButton />
           </div>
