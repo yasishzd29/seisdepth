@@ -141,23 +141,11 @@ function Index() {
     downloadBlob(`<?xml version="1.0" standalone="no"?>\n${xml}`, "seismic_profile.svg", "image/svg+xml");
   };
 
-  const parseTwoCol = (txt: string) =>
-    txt.trim().split(/\r?\n/).map((r) => r.split(/[,;\t\s]+/).map(Number)).filter((a) => a.length >= 2 && a.every(Number.isFinite));
-
   const applyDix = () => {
-    const rows = parseTwoCol(rmsText);
-    const picks: RmsPick[] = rows.map(([twt, vrms]) => ({ twt, vrms }));
-    const ints = dixIntervalVelocities(picks);
-    if (!ints.length) return toast.error("Need at least 2 TWT,Vrms rows");
-    setLayers(ints.map((x, i) => ({
-      id: uid(),
-      name: `Dix layer ${i + 1}`,
-      topTwt: x.topTwt,
-      velocity: Math.round(x.vint),
-      color: LITHOLOGY_PRESETS[(i + 1) % LITHOLOGY_PRESETS.length].color,
-      uncertaintyPct: 8,
-    })));
-    toast.success(`Derived ${ints.length} interval velocities via Dix`);
+    const derived = buildDixLayers(rmsText);
+    if (!derived.length) return toast.error("Need at least 2 TWT,Vrms rows");
+    setLayers(derived);
+    toast.success(`Derived ${derived.length} interval velocities via Dix`);
   };
   const applyCheckshot = () => {
     const rows = parseTwoCol(csText);
