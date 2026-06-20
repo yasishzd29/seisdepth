@@ -318,6 +318,7 @@ function Index() {
               horizons={horizons}
               curve={curve.map((p) => ({ x: 0, y: p.twt }))}
               accessor="twt"
+              showLabels={showProfileLabels}
             />
             <ProfileChart
               title="Depth domain"
@@ -326,6 +327,7 @@ function Index() {
               horizons={horizons}
               curve={curve.map((p) => ({ x: 0, y: p.depth }))}
               accessor="depth"
+              showLabels={showProfileLabels}
             />
           </div>
 
