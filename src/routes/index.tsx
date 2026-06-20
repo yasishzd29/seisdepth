@@ -401,12 +401,13 @@ function Index() {
 }
 
 function ProfileChart({
-  title, yLabel, yMax, horizons, accessor,
+  title, yLabel, yMax, horizons, accessor, showLabels,
 }: {
   title: string; yLabel: string; yMax: number;
   horizons: ReturnType<typeof convertLayers>;
   curve: { x: number; y: number }[];
   accessor: "twt" | "depth";
+  showLabels: boolean;
 }) {
   // Build stacked layer bands for the column visualization
   const bands = horizons.map((h, i) => {
@@ -450,9 +451,11 @@ function ProfileChart({
                   }}
                   title={`${b.name} — V=${b.velocity} m/s`}
                 >
-                  <span className="drop-shadow-sm truncate">
-                    {b.name} · {b.velocity.toFixed(0)} m/s
-                  </span>
+                  {showLabels && (
+                    <span className="drop-shadow-sm truncate">
+                      {b.name} · {b.velocity.toFixed(0)} m/s
+                    </span>
+                  )}
                 </div>
               );
             })}
