@@ -78,7 +78,7 @@ const DEFAULT_LAYERS: Layer[] = [
 
 function Index() {
   const [layers, setLayers] = useState<Layer[]>(buildDixLayers(DEFAULT_RMS_TEXT));
-  const [maxTwt, setMaxTwt] = useState(12000);
+  const [maxTwt, setMaxTwt] = useState(8000);
   const [mode, setMode] = useState<"constant" | "dix" | "checkshot">("dix");
   const [rmsText, setRmsText] = useState(DEFAULT_RMS_TEXT);
   const [csText, setCsText] = useState("0,0\n800,600\n1600,1500\n2400,3000\n3400,5000\n4600,7500");
