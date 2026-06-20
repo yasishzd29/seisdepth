@@ -333,7 +333,7 @@ function Index() {
             </CardHeader>
             <CardContent className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={curve} margin={{ top: 8, right: 16, bottom: 24, left: 8 }}>
+                <LineChart data={curve} margin={{ top: 32, right: 16, bottom: 24, left: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="twt" tick={{ fontSize: 11 }}
                     label={{ value: "TWT (ms)", position: "insideBottom", offset: -8, fontSize: 12 }} />
