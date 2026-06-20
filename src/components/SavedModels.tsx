@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,10 +8,11 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FolderOpen, Save, Trash2, Loader2 } from "lucide-react";
+import { FolderOpen, Save, Trash2, Loader2, Download, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import type { Layer } from "@/lib/twt-depth";
+
 
 type SavedModel = {
   id: string;
