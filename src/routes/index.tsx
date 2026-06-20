@@ -171,6 +171,7 @@ function Index() {
             </Button>
             <Button variant="outline" size="sm" onClick={exportCsv}><Download className="size-4" /> CSV</Button>
             <Button variant="outline" size="sm" onClick={exportSvg}><Download className="size-4" /> SVG</Button>
+            <SavedModels layers={layers} onLoad={(ls) => setLayers(ls.map((l) => ({ ...l, id: uid() })))} />
             <AuthHeaderButton />
           </div>
         </div>
