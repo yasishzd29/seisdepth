@@ -158,6 +158,58 @@ function Index() {
     downloadBlob(`<?xml version="1.0" standalone="no"?>\n${xml}`, "seismic_profile.svg", "image/svg+xml");
   };
 
+  const exportTwtDepthSvg = () => {
+    const svg = document.querySelector("[data-export-twt-depth]")?.querySelector("svg");
+    if (!svg) return toast.error("TWT–Depth chart not ready");
+    const xml = new XMLSerializer().serializeToString(svg);
+    downloadBlob(`<?xml version="1.0" standalone="no"?>\n${xml}`, "twt_depth_function.svg", "image/svg+xml");
+  };
+
+  const exportTwtDepthPng = () => {
+    const svg = document.querySelector("[data-export-twt-depth]")?.querySelector("svg");
+    if (!svg) return toast.error("TWT–Depth chart not ready");
+    const rect = svg.getBoundingClientRect();
+    const width = Math.max(1, Math.round(rect.width));
+    const height = Math.max(1, Math.round(rect.height));
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute("width", String(width));
+    clone.setAttribute("height", String(height));
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    const xml = new XMLSerializer().serializeToString(clone);
+    const svgBlob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = width * 2;
+      canvas.height = height * 2;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        return toast.error("Canvas not supported");
+      }
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        URL.revokeObjectURL(url);
+        if (!blob) return toast.error("PNG export failed");
+        const pngUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = pngUrl;
+        a.download = "twt_depth_function.png";
+        a.click();
+        URL.revokeObjectURL(pngUrl);
+        toast.success("PNG exported");
+      }, "image/png");
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      toast.error("Failed to render PNG");
+    };
+    img.src = url;
+  };
+
   const applyDix = () => {
     const derived = buildDixLayers(rmsText);
     if (!derived.length) return toast.error("Need at least 2 TWT,Vrms rows");
