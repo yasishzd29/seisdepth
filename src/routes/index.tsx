@@ -14,7 +14,7 @@ import { Trash2, Plus, Download, Upload, Waves } from "lucide-react";
 import { toast } from "sonner";
 import { AuthHeaderButton } from "@/components/AuthHeaderButton";
 import { SavedModels } from "@/components/SavedModels";
-import { LITHOLOGY_PRESETS } from "@/lib/lithology";
+import { LITHOLOGY_PRESETS, type LithologyPreset } from "@/lib/lithology";
 import {
   type Layer, convertLayers, buildTwtDepthCurve,
   dixIntervalVelocities, checkshotIntervals, type RmsPick, type CheckshotPick,
@@ -39,19 +39,32 @@ const DEFAULT_RMS_TEXT = "0,1500\n800,1650\n1600,2100\n2400,2600\n3400,3100\n460
 const parseTwoCol = (txt: string) =>
   txt.trim().split(/\r?\n/).map((r) => r.split(/[,;\t\s]+/).map(Number)).filter((a) => a.length >= 2 && a.every(Number.isFinite));
 
+const findPresetByVelocity = (velocity: number): LithologyPreset | undefined => {
+  if (!LITHOLOGY_PRESETS.length) return undefined;
+  return LITHOLOGY_PRESETS.reduce((best, p) => {
+    const diff = Math.abs(p.velocity - velocity);
+    const bestDiff = Math.abs(best.velocity - velocity);
+    return diff < bestDiff ? p : best;
+  });
+};
+
 const buildDixLayers = (text: string): Layer[] => {
   const rows = parseTwoCol(text);
   const picks: RmsPick[] = rows.map(([twt, vrms]) => ({ twt, vrms }));
   const ints = dixIntervalVelocities(picks);
   if (!ints.length) return [];
-  return ints.map((x, i) => ({
-    id: uid(),
-    name: `Dix layer ${i + 1}`,
-    topTwt: x.topTwt,
-    velocity: Math.round(x.vint),
-    color: LITHOLOGY_PRESETS[(i + 1) % LITHOLOGY_PRESETS.length].color,
-    uncertaintyPct: 8,
-  }));
+  return ints.map((x, i) => {
+    const velocity = Math.round(x.vint);
+    const preset = findPresetByVelocity(velocity);
+    return {
+      id: uid(),
+      name: preset?.name ?? `Dix layer ${i + 1}`,
+      topTwt: x.topTwt,
+      velocity,
+      color: preset?.color ?? LITHOLOGY_PRESETS[(i + 1) % LITHOLOGY_PRESETS.length].color,
+      uncertaintyPct: 8,
+    };
+  });
 };
 
 const DEFAULT_LAYERS: Layer[] = [
