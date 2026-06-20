@@ -34,6 +34,8 @@ export const Route = createFileRoute("/")({
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 
+const DEFAULT_RMS_TEXT = "0,1500\n800,1650\n1600,2100\n2400,2600\n3400,3100\n4600,3500";
+
 const parseTwoCol = (txt: string) =>
   txt.trim().split(/\r?\n/).map((r) => r.split(/[,;\t\s]+/).map(Number)).filter((a) => a.length >= 2 && a.every(Number.isFinite));
 
@@ -68,6 +70,7 @@ function Index() {
   const [rmsText, setRmsText] = useState(DEFAULT_RMS_TEXT);
   const [csText, setCsText] = useState("0,0\n800,600\n1600,1500\n2400,3000\n3400,5000\n4600,7500");
   const fileRef = useRef<HTMLInputElement>(null);
+
 
 
   const horizons = useMemo(() => convertLayers(layers), [layers]);
