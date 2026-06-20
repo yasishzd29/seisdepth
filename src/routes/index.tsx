@@ -431,10 +431,7 @@ function Index() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <Button variant="outline" size="sm" onClick={exportTwtDepthPng}>
-                    <Download className="size-4" /> PNG
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={exportTwtDepthSvg}>
-                    <Download className="size-4" /> SVG
+                    <Download className="size-4" /> PNG ({exportDpi} DPI)
                   </Button>
                 </div>
               </div>
