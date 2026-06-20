@@ -52,7 +52,7 @@ export function SavedModels({ layers, onLoad }: Props) {
       .order("updated_at", { ascending: false });
     setLoading(false);
     if (error) return toast.error(error.message);
-    setModels((data ?? []) as SavedModel[]);
+    setModels(((data ?? []) as unknown) as SavedModel[]);
   };
 
   useEffect(() => {
@@ -68,7 +68,7 @@ export function SavedModels({ layers, onLoad }: Props) {
       user_id: userRes.user.id,
       name: name.trim(),
       description: description.trim() || null,
-      layers: layers as unknown as object,
+      layers: JSON.parse(JSON.stringify(layers)),
     };
     const { error } = overwriteId
       ? await supabase.from("velocity_models").update(payload).eq("id", overwriteId)
