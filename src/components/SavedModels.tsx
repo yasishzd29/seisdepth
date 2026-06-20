@@ -36,6 +36,7 @@ export function SavedModels({ layers, onLoad }: Props) {
   const [description, setDescription] = useState("");
   const [overwriteId, setOverwriteId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setSignedIn(!!data.user));
@@ -59,6 +60,56 @@ export function SavedModels({ layers, onLoad }: Props) {
   useEffect(() => {
     if (open && signedIn) fetchModels();
   }, [open, signedIn]);
+
+  const normalizeLayers = (raw: unknown[]): Layer[] => {
+    return raw
+      .filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null)
+      .map((x) => ({
+        name: typeof x.name === "string" ? x.name : "Imported layer",
+        topTwt: Number(x.topTwt),
+        velocity: Number(x.velocity),
+        color: typeof x.color === "string" ? x.color : "#94a3b8",
+        uncertaintyPct: Number(x.uncertaintyPct) || 5,
+      }))
+      .filter((l) => Number.isFinite(l.topTwt) && Number.isFinite(l.velocity));
+  };
+
+  const exportJson = () => {
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      layers: JSON.parse(JSON.stringify(layers)),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `seisdepth_model_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Model exported as JSON");
+  };
+
+  const importJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      const text = await f.text();
+      const parsed = JSON.parse(text);
+      const rawLayers = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.layers) ? parsed.layers : null;
+      if (!Array.isArray(rawLayers) || rawLayers.length === 0) {
+        throw new Error("File must contain an array of layers or an object with a layers array");
+      }
+      const imported = normalizeLayers(rawLayers);
+      if (imported.length === 0) throw new Error("No valid layers found");
+      onLoad(imported);
+      toast.success(`Imported ${imported.length} layers from ${f.name}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Invalid JSON file");
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
 
   const save = async () => {
     if (!name.trim()) return toast.error("Please enter a name");
@@ -97,6 +148,7 @@ export function SavedModels({ layers, onLoad }: Props) {
     toast.success("Deleted");
     fetchModels();
   };
+
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
