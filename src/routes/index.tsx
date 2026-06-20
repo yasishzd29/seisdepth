@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Trash2, Plus, Download, Upload, Waves } from "lucide-react";
@@ -82,6 +83,8 @@ function Index() {
   const [mode, setMode] = useState<"constant" | "dix" | "checkshot">("dix");
   const [rmsText, setRmsText] = useState(DEFAULT_RMS_TEXT);
   const [csText, setCsText] = useState("0,0\n800,600\n1600,1500\n2400,3000\n3400,5000\n4600,7500");
+  const [showProfileLabels, setShowProfileLabels] = useState(true);
+  const [showFunctionLabels, setShowFunctionLabels] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
 
 
@@ -244,11 +247,23 @@ function Index() {
                 <CardTitle className="text-base">Display range</CardTitle>
               </div>
             </CardHeader>
-            <CardContent className="space-y-2">
-              <Label className="text-xs">Max TWT (ms)</Label>
-              <Input type="number" value={maxTwt} min={500} max={12000} step={100}
-                onChange={(e) => setMaxTwt(Math.max(500, Math.min(12000, Number(e.target.value) || 8000)))} />
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-xs">Max TWT (ms)</Label>
+                <Input type="number" value={maxTwt} min={500} max={12000} step={100}
+                  onChange={(e) => setMaxTwt(Math.max(500, Math.min(12000, Number(e.target.value) || 8000)))} />
+              </div>
               <p className="text-xs text-muted-foreground">Max depth: <span className="font-medium text-foreground">{maxDepth.toFixed(0)} m</span></p>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="profile-labels" className="text-xs">Profile layer labels</Label>
+                  <Switch id="profile-labels" checked={showProfileLabels} onCheckedChange={setShowProfileLabels} />
+                </div>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="function-labels" className="text-xs">TWT–Depth function labels</Label>
+                  <Switch id="function-labels" checked={showFunctionLabels} onCheckedChange={setShowFunctionLabels} />
+                </div>
+              </div>
             </CardContent>
           </Card>
 
@@ -315,6 +330,7 @@ function Index() {
               horizons={horizons}
               curve={curve.map((p) => ({ x: 0, y: p.twt }))}
               accessor="twt"
+              showLabels={showProfileLabels}
             />
             <ProfileChart
               title="Depth domain"
@@ -323,6 +339,7 @@ function Index() {
               horizons={horizons}
               curve={curve.map((p) => ({ x: 0, y: p.depth }))}
               accessor="depth"
+              showLabels={showProfileLabels}
             />
           </div>
 
@@ -341,7 +358,7 @@ function Index() {
                     label={{ value: "Depth (m)", angle: -90, position: "insideLeft", fontSize: 12 }} />
                   <Tooltip formatter={(v: number) => v.toFixed(1)} />
                   <Line type="monotone" dataKey="depth" stroke="#0ea5e9" dot={false} strokeWidth={2} />
-                  {horizons.map((h) => (
+                  {showFunctionLabels && horizons.map((h) => (
                     <ReferenceLine key={h.name} x={h.twt} stroke={h.color} strokeDasharray="4 3"
                       label={{ value: h.name, fontSize: 10, fill: h.color, position: "top" }} />
                   ))}
@@ -396,12 +413,13 @@ function Index() {
 }
 
 function ProfileChart({
-  title, yLabel, yMax, horizons, accessor,
+  title, yLabel, yMax, horizons, accessor, showLabels,
 }: {
   title: string; yLabel: string; yMax: number;
   horizons: ReturnType<typeof convertLayers>;
   curve: { x: number; y: number }[];
   accessor: "twt" | "depth";
+  showLabels: boolean;
 }) {
   // Build stacked layer bands for the column visualization
   const bands = horizons.map((h, i) => {
@@ -445,9 +463,11 @@ function ProfileChart({
                   }}
                   title={`${b.name} — V=${b.velocity} m/s`}
                 >
-                  <span className="drop-shadow-sm truncate">
-                    {b.name} · {b.velocity.toFixed(0)} m/s
-                  </span>
+                  {showLabels && (
+                    <span className="drop-shadow-sm truncate">
+                      {b.name} · {b.velocity.toFixed(0)} m/s
+                    </span>
+                  )}
                 </div>
               );
             })}
