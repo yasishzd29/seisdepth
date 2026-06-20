@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Trash2, Plus, Download, Upload, Waves } from "lucide-react";
 import { toast } from "sonner";
+import { AuthHeaderButton } from "@/components/AuthHeaderButton";
 import { LITHOLOGY_PRESETS } from "@/lib/lithology";
 import {
   type Layer, convertLayers, buildTwtDepthCurve,
@@ -169,6 +170,7 @@ function Index() {
             </Button>
             <Button variant="outline" size="sm" onClick={exportCsv}><Download className="size-4" /> CSV</Button>
             <Button variant="outline" size="sm" onClick={exportSvg}><Download className="size-4" /> SVG</Button>
+            <AuthHeaderButton />
           </div>
         </div>
       </header>
