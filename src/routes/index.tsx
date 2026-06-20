@@ -86,6 +86,7 @@ function Index() {
   const [showProfileLabels, setShowProfileLabels] = useState(true);
   const [showReferenceLines, setShowReferenceLines] = useState(true);
   const [showFunctionLabels, setShowFunctionLabels] = useState(true);
+  const [exportDpi, setExportDpi] = useState<number>(300);
   const fileRef = useRef<HTMLInputElement>(null);
 
 
