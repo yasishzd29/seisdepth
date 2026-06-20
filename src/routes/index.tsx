@@ -84,6 +84,7 @@ function Index() {
   const [rmsText, setRmsText] = useState(DEFAULT_RMS_TEXT);
   const [csText, setCsText] = useState("0,0\n800,600\n1600,1500\n2400,3000\n3400,5000\n4600,7500");
   const [showProfileLabels, setShowProfileLabels] = useState(true);
+  const [showReferenceLines, setShowReferenceLines] = useState(true);
   const [showFunctionLabels, setShowFunctionLabels] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -155,6 +156,58 @@ function Index() {
     if (!svg) return toast.error("Chart not ready");
     const xml = new XMLSerializer().serializeToString(svg);
     downloadBlob(`<?xml version="1.0" standalone="no"?>\n${xml}`, "seismic_profile.svg", "image/svg+xml");
+  };
+
+  const exportTwtDepthSvg = () => {
+    const svg = document.querySelector("[data-export-twt-depth]")?.querySelector("svg");
+    if (!svg) return toast.error("TWT–Depth chart not ready");
+    const xml = new XMLSerializer().serializeToString(svg);
+    downloadBlob(`<?xml version="1.0" standalone="no"?>\n${xml}`, "twt_depth_function.svg", "image/svg+xml");
+  };
+
+  const exportTwtDepthPng = () => {
+    const svg = document.querySelector("[data-export-twt-depth]")?.querySelector("svg");
+    if (!svg) return toast.error("TWT–Depth chart not ready");
+    const rect = svg.getBoundingClientRect();
+    const width = Math.max(1, Math.round(rect.width));
+    const height = Math.max(1, Math.round(rect.height));
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute("width", String(width));
+    clone.setAttribute("height", String(height));
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    const xml = new XMLSerializer().serializeToString(clone);
+    const svgBlob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = width * 2;
+      canvas.height = height * 2;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        return toast.error("Canvas not supported");
+      }
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        URL.revokeObjectURL(url);
+        if (!blob) return toast.error("PNG export failed");
+        const pngUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = pngUrl;
+        a.download = "twt_depth_function.png";
+        a.click();
+        URL.revokeObjectURL(pngUrl);
+        toast.success("PNG exported");
+      }, "image/png");
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      toast.error("Failed to render PNG");
+    };
+    img.src = url;
   };
 
   const applyDix = () => {
@@ -345,25 +398,49 @@ function Index() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-base">TWT–Depth function</CardTitle>
-              <CardDescription>Cumulative depth at each TWT step (one-way depth model).</CardDescription>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <CardTitle className="text-base">TWT–Depth function</CardTitle>
+                  <CardDescription>Cumulative depth at each TWT step (one-way depth model).</CardDescription>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button variant="outline" size="sm" onClick={exportTwtDepthPng}>
+                    <Download className="size-4" /> PNG
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={exportTwtDepthSvg}>
+                    <Download className="size-4" /> SVG
+                  </Button>
+                </div>
+              </div>
             </CardHeader>
-            <CardContent className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={curve} margin={{ top: 32, right: 16, bottom: 24, left: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="twt" tick={{ fontSize: 11 }}
-                    label={{ value: "TWT (ms)", position: "insideBottom", offset: -8, fontSize: 12 }} />
-                  <YAxis dataKey="depth" reversed tick={{ fontSize: 11 }}
-                    label={{ value: "Depth (m)", angle: -90, position: "insideLeft", fontSize: 12 }} />
-                  <Tooltip formatter={(v: number) => v.toFixed(1)} />
-                  <Line type="monotone" dataKey="depth" stroke="#0ea5e9" dot={false} strokeWidth={2} />
-                  {showFunctionLabels && horizons.map((h) => (
-                    <ReferenceLine key={h.name} x={h.twt} stroke={h.color} strokeDasharray="4 3"
-                      label={{ value: h.name, fontSize: 10, fill: h.color, position: "top" }} />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
+            <CardContent className="space-y-3">
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <Switch id="ref-lines" checked={showReferenceLines} onCheckedChange={setShowReferenceLines} />
+                  <Label htmlFor="ref-lines" className="text-xs">Reference lines</Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Switch id="func-labels" checked={showFunctionLabels} onCheckedChange={setShowFunctionLabels} />
+                  <Label htmlFor="func-labels" className="text-xs">Layer labels</Label>
+                </div>
+              </div>
+              <div className="h-64" data-export-twt-depth>
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={curve} margin={{ top: 32, right: 16, bottom: 24, left: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="twt" tick={{ fontSize: 11 }}
+                      label={{ value: "TWT (ms)", position: "insideBottom", offset: -8, fontSize: 12 }} />
+                    <YAxis dataKey="depth" reversed tick={{ fontSize: 11 }}
+                      label={{ value: "Depth (m)", angle: -90, position: "insideLeft", fontSize: 12 }} />
+                    <Tooltip formatter={(v: number) => v.toFixed(1)} />
+                    <Line type="monotone" dataKey="depth" stroke="#0ea5e9" dot={false} strokeWidth={2} />
+                    {showReferenceLines && horizons.map((h) => (
+                      <ReferenceLine key={h.name} x={h.twt} stroke={h.color} strokeDasharray="4 3"
+                        label={showFunctionLabels ? { value: h.name, fontSize: 10, fill: h.color, position: "top" } : undefined} />
+                    ))}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
             </CardContent>
           </Card>
 
