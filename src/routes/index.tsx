@@ -346,7 +346,7 @@ function Index() {
                     label={{ value: "Depth (m)", angle: -90, position: "insideLeft", fontSize: 12 }} />
                   <Tooltip formatter={(v: number) => v.toFixed(1)} />
                   <Line type="monotone" dataKey="depth" stroke="#0ea5e9" dot={false} strokeWidth={2} />
-                  {horizons.map((h) => (
+                  {showFunctionLabels && horizons.map((h) => (
                     <ReferenceLine key={h.name} x={h.twt} stroke={h.color} strokeDasharray="4 3"
                       label={{ value: h.name, fontSize: 10, fill: h.color, position: "top" }} />
                   ))}
