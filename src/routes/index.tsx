@@ -247,11 +247,23 @@ function Index() {
                 <CardTitle className="text-base">Display range</CardTitle>
               </div>
             </CardHeader>
-            <CardContent className="space-y-2">
-              <Label className="text-xs">Max TWT (ms)</Label>
-              <Input type="number" value={maxTwt} min={500} max={12000} step={100}
-                onChange={(e) => setMaxTwt(Math.max(500, Math.min(12000, Number(e.target.value) || 8000)))} />
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-xs">Max TWT (ms)</Label>
+                <Input type="number" value={maxTwt} min={500} max={12000} step={100}
+                  onChange={(e) => setMaxTwt(Math.max(500, Math.min(12000, Number(e.target.value) || 8000)))} />
+              </div>
               <p className="text-xs text-muted-foreground">Max depth: <span className="font-medium text-foreground">{maxDepth.toFixed(0)} m</span></p>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="profile-labels" className="text-xs">Profile layer labels</Label>
+                  <Switch id="profile-labels" checked={showProfileLabels} onCheckedChange={setShowProfileLabels} />
+                </div>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="function-labels" className="text-xs">TWT–Depth function labels</Label>
+                  <Switch id="function-labels" checked={showFunctionLabels} onCheckedChange={setShowFunctionLabels} />
+                </div>
+              </div>
             </CardContent>
           </Card>
 
