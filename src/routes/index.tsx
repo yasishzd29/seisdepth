@@ -34,6 +34,26 @@ export const Route = createFileRoute("/")({
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 
+const DEFAULT_RMS_TEXT = "0,1500\n800,1650\n1600,2100\n2400,2600\n3400,3100\n4600,3500";
+
+const parseTwoCol = (txt: string) =>
+  txt.trim().split(/\r?\n/).map((r) => r.split(/[,;\t\s]+/).map(Number)).filter((a) => a.length >= 2 && a.every(Number.isFinite));
+
+const buildDixLayers = (text: string): Layer[] => {
+  const rows = parseTwoCol(text);
+  const picks: RmsPick[] = rows.map(([twt, vrms]) => ({ twt, vrms }));
+  const ints = dixIntervalVelocities(picks);
+  if (!ints.length) return [];
+  return ints.map((x, i) => ({
+    id: uid(),
+    name: `Dix layer ${i + 1}`,
+    topTwt: x.topTwt,
+    velocity: Math.round(x.vint),
+    color: LITHOLOGY_PRESETS[(i + 1) % LITHOLOGY_PRESETS.length].color,
+    uncertaintyPct: 8,
+  }));
+};
+
 const DEFAULT_LAYERS: Layer[] = [
   { id: uid(), name: "Seawater", topTwt: 0, velocity: 1500, color: "#3b82f6", uncertaintyPct: 1 },
   { id: uid(), name: "Unconsolidated sediment", topTwt: 800, velocity: 1900, color: "#facc15", uncertaintyPct: 8 },
@@ -44,12 +64,14 @@ const DEFAULT_LAYERS: Layer[] = [
 ];
 
 function Index() {
-  const [layers, setLayers] = useState<Layer[]>(DEFAULT_LAYERS);
+  const [layers, setLayers] = useState<Layer[]>(buildDixLayers(DEFAULT_RMS_TEXT));
   const [maxTwt, setMaxTwt] = useState(12000);
   const [mode, setMode] = useState<"constant" | "dix" | "checkshot">("dix");
-  const [rmsText, setRmsText] = useState("0,1500\n800,1650\n1600,2100\n2400,2600\n3400,3100\n4600,3500");
+  const [rmsText, setRmsText] = useState(DEFAULT_RMS_TEXT);
   const [csText, setCsText] = useState("0,0\n800,600\n1600,1500\n2400,3000\n3400,5000\n4600,7500");
   const fileRef = useRef<HTMLInputElement>(null);
+
+
 
   const horizons = useMemo(() => convertLayers(layers), [layers]);
   const curve = useMemo(() => buildTwtDepthCurve(layers, maxTwt, 10), [layers, maxTwt]);
@@ -119,23 +141,11 @@ function Index() {
     downloadBlob(`<?xml version="1.0" standalone="no"?>\n${xml}`, "seismic_profile.svg", "image/svg+xml");
   };
 
-  const parseTwoCol = (txt: string) =>
-    txt.trim().split(/\r?\n/).map((r) => r.split(/[,;\t\s]+/).map(Number)).filter((a) => a.length >= 2 && a.every(Number.isFinite));
-
   const applyDix = () => {
-    const rows = parseTwoCol(rmsText);
-    const picks: RmsPick[] = rows.map(([twt, vrms]) => ({ twt, vrms }));
-    const ints = dixIntervalVelocities(picks);
-    if (!ints.length) return toast.error("Need at least 2 TWT,Vrms rows");
-    setLayers(ints.map((x, i) => ({
-      id: uid(),
-      name: `Dix layer ${i + 1}`,
-      topTwt: x.topTwt,
-      velocity: Math.round(x.vint),
-      color: LITHOLOGY_PRESETS[(i + 1) % LITHOLOGY_PRESETS.length].color,
-      uncertaintyPct: 8,
-    })));
-    toast.success(`Derived ${ints.length} interval velocities via Dix`);
+    const derived = buildDixLayers(rmsText);
+    if (!derived.length) return toast.error("Need at least 2 TWT,Vrms rows");
+    setLayers(derived);
+    toast.success(`Derived ${derived.length} interval velocities via Dix`);
   };
   const applyCheckshot = () => {
     const rows = parseTwoCol(csText);
