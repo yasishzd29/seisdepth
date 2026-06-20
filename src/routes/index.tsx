@@ -83,6 +83,8 @@ function Index() {
   const [mode, setMode] = useState<"constant" | "dix" | "checkshot">("dix");
   const [rmsText, setRmsText] = useState(DEFAULT_RMS_TEXT);
   const [csText, setCsText] = useState("0,0\n800,600\n1600,1500\n2400,3000\n3400,5000\n4600,7500");
+  const [showProfileLabels, setShowProfileLabels] = useState(true);
+  const [showFunctionLabels, setShowFunctionLabels] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
 
 
