@@ -64,7 +64,8 @@ export function SavedModels({ layers, onLoad }: Props) {
   const normalizeLayers = (raw: unknown[]): Layer[] => {
     return raw
       .filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null)
-      .map((x) => ({
+      .map((x, i) => ({
+        id: `imported-${i}`,
         name: typeof x.name === "string" ? x.name : "Imported layer",
         topTwt: Number(x.topTwt),
         velocity: Number(x.velocity),
