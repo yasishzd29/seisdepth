@@ -86,6 +86,7 @@ function Index() {
   const [showProfileLabels, setShowProfileLabels] = useState(true);
   const [showReferenceLines, setShowReferenceLines] = useState(true);
   const [showFunctionLabels, setShowFunctionLabels] = useState(true);
+  const [exportDpi, setExportDpi] = useState<number>(300);
   const fileRef = useRef<HTMLInputElement>(null);
 
 
@@ -151,64 +152,78 @@ function Index() {
     downloadBlob(head + body, "depth_profile.csv", "text/csv");
   };
 
-  const exportSvg = () => {
-    const svg = document.querySelector("[data-export-svg]")?.querySelector("svg");
-    if (!svg) return toast.error("Chart not ready");
-    const xml = new XMLSerializer().serializeToString(svg);
-    downloadBlob(`<?xml version="1.0" standalone="no"?>\n${xml}`, "seismic_profile.svg", "image/svg+xml");
+  const exportContainerAsPng = (selector: string, filename: string, label: string) => {
+    const container = document.querySelector(selector);
+    if (!container) return toast.error(`${label} not ready`);
+    const svgs = Array.from(container.querySelectorAll("svg")) as SVGSVGElement[];
+    if (!svgs.length) return toast.error(`${label} not ready`);
+
+    // Compute bounding box across all SVGs (in CSS px)
+    const rects = svgs.map((s) => s.getBoundingClientRect());
+    const minX = Math.min(...rects.map((r) => r.left));
+    const minY = Math.min(...rects.map((r) => r.top));
+    const maxX = Math.max(...rects.map((r) => r.right));
+    const maxY = Math.max(...rects.map((r) => r.bottom));
+    const cssWidth = Math.max(1, Math.round(maxX - minX));
+    const cssHeight = Math.max(1, Math.round(maxY - minY));
+
+    const scale = Math.max(1, exportDpi / 96);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(cssWidth * scale);
+    canvas.height = Math.round(cssHeight * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return toast.error("Canvas not supported");
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const drawOne = (svg: SVGSVGElement) =>
+      new Promise<void>((resolve, reject) => {
+        const rect = svg.getBoundingClientRect();
+        const w = Math.max(1, Math.round(rect.width));
+        const h = Math.max(1, Math.round(rect.height));
+        const clone = svg.cloneNode(true) as SVGSVGElement;
+        clone.setAttribute("width", String(w));
+        clone.setAttribute("height", String(h));
+        clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+        const xml = new XMLSerializer().serializeToString(clone);
+        const blob = new Blob([`<?xml version="1.0" standalone="no"?>\n${xml}`], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          const dx = (rect.left - minX) * scale;
+          const dy = (rect.top - minY) * scale;
+          ctx.drawImage(img, dx, dy, w * scale, h * scale);
+          URL.revokeObjectURL(url);
+          resolve();
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error("img load failed"));
+        };
+        img.src = url;
+      });
+
+    Promise.all(svgs.map(drawOne))
+      .then(() => {
+        canvas.toBlob((blob) => {
+          if (!blob) return toast.error("PNG export failed");
+          const pngUrl = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = pngUrl;
+          a.download = filename;
+          a.click();
+          URL.revokeObjectURL(pngUrl);
+          toast.success(`PNG exported (${exportDpi} DPI)`);
+        }, "image/png");
+      })
+      .catch(() => toast.error("Failed to render PNG"));
   };
 
-  const exportTwtDepthSvg = () => {
-    const svg = document.querySelector("[data-export-twt-depth]")?.querySelector("svg");
-    if (!svg) return toast.error("TWT–Depth chart not ready");
-    const xml = new XMLSerializer().serializeToString(svg);
-    downloadBlob(`<?xml version="1.0" standalone="no"?>\n${xml}`, "twt_depth_function.svg", "image/svg+xml");
-  };
+  const exportProfilePng = () =>
+    exportContainerAsPng("[data-export-svg]", "seismic_profile.png", "Profile");
 
-  const exportTwtDepthPng = () => {
-    const svg = document.querySelector("[data-export-twt-depth]")?.querySelector("svg");
-    if (!svg) return toast.error("TWT–Depth chart not ready");
-    const rect = svg.getBoundingClientRect();
-    const width = Math.max(1, Math.round(rect.width));
-    const height = Math.max(1, Math.round(rect.height));
-    const clone = svg.cloneNode(true) as SVGSVGElement;
-    clone.setAttribute("width", String(width));
-    clone.setAttribute("height", String(height));
-    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    const xml = new XMLSerializer().serializeToString(clone);
-    const svgBlob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(svgBlob);
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = width * 2;
-      canvas.height = height * 2;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        URL.revokeObjectURL(url);
-        return toast.error("Canvas not supported");
-      }
-      ctx.fillStyle = "white";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      canvas.toBlob((blob) => {
-        URL.revokeObjectURL(url);
-        if (!blob) return toast.error("PNG export failed");
-        const pngUrl = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = pngUrl;
-        a.download = "twt_depth_function.png";
-        a.click();
-        URL.revokeObjectURL(pngUrl);
-        toast.success("PNG exported");
-      }, "image/png");
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      toast.error("Failed to render PNG");
-    };
-    img.src = url;
-  };
+  const exportTwtDepthPng = () =>
+    exportContainerAsPng("[data-export-twt-depth]", "twt_depth_function.png", "TWT–Depth chart");
 
   const applyDix = () => {
     const derived = buildDixLayers(rmsText);
@@ -249,7 +264,18 @@ function Index() {
               <Upload className="size-4" /> Import CSV
             </Button>
             <Button variant="outline" size="sm" onClick={exportCsv}><Download className="size-4" /> CSV</Button>
-            <Button variant="outline" size="sm" onClick={exportSvg}><Download className="size-4" /> SVG</Button>
+            <Select value={String(exportDpi)} onValueChange={(v) => setExportDpi(Number(v))}>
+              <SelectTrigger className="h-9 w-[110px]" aria-label="PNG export DPI">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="96">96 DPI (web)</SelectItem>
+                <SelectItem value="150">150 DPI</SelectItem>
+                <SelectItem value="300">300 DPI (print)</SelectItem>
+                <SelectItem value="600">600 DPI</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button variant="outline" size="sm" onClick={exportProfilePng}><Download className="size-4" /> PNG</Button>
             <SavedModels layers={layers} onLoad={(ls) => setLayers(ls.map((l) => ({ ...l, id: uid() })))} />
             <AuthHeaderButton />
           </div>
@@ -405,10 +431,7 @@ function Index() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <Button variant="outline" size="sm" onClick={exportTwtDepthPng}>
-                    <Download className="size-4" /> PNG
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={exportTwtDepthSvg}>
-                    <Download className="size-4" /> SVG
+                    <Download className="size-4" /> PNG ({exportDpi} DPI)
                   </Button>
                 </div>
               </div>
