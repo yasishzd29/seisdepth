@@ -152,89 +152,100 @@ export function SavedModels({ layers, onLoad }: Props) {
 
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <FolderOpen className="size-4" /> My models
+    <>
+      <input type="file" accept=".json,application/json" ref={fileRef} className="hidden" onChange={importJson} />
+      <div className="flex items-center gap-2">
+        <Button variant="outline" size="sm" onClick={exportJson}>
+          <Download className="size-4" /> Export JSON
         </Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Velocity models</DialogTitle>
-          <DialogDescription>Save the current layered model to the cloud and reload it later.</DialogDescription>
-        </DialogHeader>
+        <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
+          <Upload className="size-4" /> Import JSON
+        </Button>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button variant="outline" size="sm">
+              <FolderOpen className="size-4" /> My models
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Velocity models</DialogTitle>
+              <DialogDescription>Save the current layered model to the cloud and reload it later.</DialogDescription>
+            </DialogHeader>
 
-        {signedIn === false ? (
-          <div className="py-6 text-center space-y-3">
-            <p className="text-sm text-muted-foreground">Sign in to save and load your velocity models.</p>
-            <Button asChild><Link to="/auth">Sign in</Link></Button>
-          </div>
-        ) : (
-          <Tabs defaultValue="load">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="load">Load</TabsTrigger>
-              <TabsTrigger value="save">Save current</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="load" className="mt-4">
-              {loading ? (
-                <div className="py-8 flex justify-center"><Loader2 className="animate-spin size-5 text-muted-foreground" /></div>
-              ) : models.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-6 text-center">No saved models yet.</p>
-              ) : (
-                <ul className="divide-y border rounded-md max-h-[360px] overflow-y-auto">
-                  {models.map((m) => (
-                    <li key={m.id} className="flex items-center gap-3 p-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="font-medium truncate">{m.name}</div>
-                        {m.description && <div className="text-xs text-muted-foreground truncate">{m.description}</div>}
-                        <div className="text-xs text-muted-foreground">
-                          {m.layers.length} layers · updated {new Date(m.updated_at).toLocaleString()}
-                        </div>
-                      </div>
-                      <Button size="sm" variant="outline" onClick={() => {
-                        setName(m.name); setDescription(m.description ?? ""); setOverwriteId(m.id);
-                        toast.info(`"${m.name}" selected — switch to Save tab to overwrite`);
-                      }}>
-                        Overwrite
-                      </Button>
-                      <Button size="sm" onClick={() => load(m)}>Load</Button>
-                      <Button size="icon" variant="ghost" onClick={() => remove(m)} aria-label="Delete">
-                        <Trash2 className="size-4 text-destructive" />
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </TabsContent>
-
-            <TabsContent value="save" className="mt-4 space-y-3">
-              <div>
-                <Label htmlFor="mname">Name</Label>
-                <Input id="mname" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. North Sea Block 16" />
+            {signedIn === false ? (
+              <div className="py-6 text-center space-y-3">
+                <p className="text-sm text-muted-foreground">Sign in to save and load your velocity models.</p>
+                <Button asChild><Link to="/auth">Sign in</Link></Button>
               </div>
-              <div>
-                <Label htmlFor="mdesc">Description (optional)</Label>
-                <Textarea id="mdesc" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="Notes about this model…" />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Saving {layers.length} layers
-                {overwriteId && <> · overwriting existing model</>}
-              </p>
-              <DialogFooter>
-                {overwriteId && (
-                  <Button variant="ghost" onClick={() => { setOverwriteId(null); setName(""); setDescription(""); }}>
-                    New model instead
-                  </Button>
-                )}
-                <Button onClick={save} disabled={saving}>
-                  <Save className="size-4" /> {saving ? "Saving…" : overwriteId ? "Update" : "Save"}
-                </Button>
-              </DialogFooter>
-            </TabsContent>
-          </Tabs>
-        )}
-      </DialogContent>
-    </Dialog>
+            ) : (
+              <Tabs defaultValue="load">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="load">Load</TabsTrigger>
+                  <TabsTrigger value="save">Save current</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="load" className="mt-4">
+                  {loading ? (
+                    <div className="py-8 flex justify-center"><Loader2 className="animate-spin size-5 text-muted-foreground" /></div>
+                  ) : models.length === 0 ? (
+                    <p className="text-sm text-muted-foreground py-6 text-center">No saved models yet.</p>
+                  ) : (
+                    <ul className="divide-y border rounded-md max-h-[360px] overflow-y-auto">
+                      {models.map((m) => (
+                        <li key={m.id} className="flex items-center gap-3 p-3">
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium truncate">{m.name}</div>
+                            {m.description && <div className="text-xs text-muted-foreground truncate">{m.description}</div>}
+                            <div className="text-xs text-muted-foreground">
+                              {m.layers.length} layers · updated {new Date(m.updated_at).toLocaleString()}
+                            </div>
+                          </div>
+                          <Button size="sm" variant="outline" onClick={() => {
+                            setName(m.name); setDescription(m.description ?? ""); setOverwriteId(m.id);
+                            toast.info(`"${m.name}" selected — switch to Save tab to overwrite`);
+                          }}>
+                            Overwrite
+                          </Button>
+                          <Button size="sm" onClick={() => load(m)}>Load</Button>
+                          <Button size="icon" variant="ghost" onClick={() => remove(m)} aria-label="Delete">
+                            <Trash2 className="size-4 text-destructive" />
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </TabsContent>
+
+                <TabsContent value="save" className="mt-4 space-y-3">
+                  <div>
+                    <Label htmlFor="mname">Name</Label>
+                    <Input id="mname" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. North Sea Block 16" />
+                  </div>
+                  <div>
+                    <Label htmlFor="mdesc">Description (optional)</Label>
+                    <Textarea id="mdesc" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="Notes about this model…" />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Saving {layers.length} layers
+                    {overwriteId && <> · overwriting existing model</>}
+                  </p>
+                  <DialogFooter>
+                    {overwriteId && (
+                      <Button variant="ghost" onClick={() => { setOverwriteId(null); setName(""); setDescription(""); }}>
+                        New model instead
+                      </Button>
+                    )}
+                    <Button onClick={save} disabled={saving}>
+                      <Save className="size-4" /> {saving ? "Saving…" : overwriteId ? "Update" : "Save"}
+                    </Button>
+                  </DialogFooter>
+                </TabsContent>
+              </Tabs>
+            )}
+          </DialogContent>
+        </Dialog>
+      </div>
+    </>
   );
 }
