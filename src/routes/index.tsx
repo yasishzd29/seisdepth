@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Trash2, Plus, Download, Upload, Waves } from "lucide-react";
 import { toast } from "sonner";
@@ -18,14 +18,14 @@ import { SavedModels } from "@/components/SavedModels";
 import { LITHOLOGY_PRESETS, type LithologyPreset } from "@/lib/lithology";
 import {
   type Layer, convertLayers, buildTwtDepthCurve,
-  dixIntervalVelocities, checkshotIntervals, type RmsPick, type CheckshotPick,
+  dixIntervalVelocities, type RmsPick,
 } from "@/lib/twt-depth";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "SeisDepth — TWT to Depth Conversion for Seismic Profiles" },
-      { name: "description", content: "Layered velocity model TWT–depth conversion with Dix equation and checkshot calibration for seismic interpretation." },
+      { name: "description", content: "Layered velocity model TWT–depth conversion with the Dix RMS velocity equation." },
       { property: "og:title", content: "SeisDepth — TWT to Depth Conversion" },
       { property: "og:description", content: "Convert seismic two-way time to depth using layered interval velocities, Dix RMS, and well calibration." },
     ],
@@ -80,9 +80,7 @@ const DEFAULT_LAYERS: Layer[] = [
 function Index() {
   const [layers, setLayers] = useState<Layer[]>(buildDixLayers(DEFAULT_RMS_TEXT));
   const [maxTwt, setMaxTwt] = useState(8000);
-  const [mode, setMode] = useState<"constant" | "dix" | "checkshot">("dix");
   const [rmsText, setRmsText] = useState(DEFAULT_RMS_TEXT);
-  const [csText, setCsText] = useState("0,0\n800,600\n1600,1500\n2400,3000\n3400,5000\n4600,7500");
   const [showProfileLabels, setShowProfileLabels] = useState(true);
   const [showReferenceLines, setShowReferenceLines] = useState(true);
   const [showFunctionLabels, setShowFunctionLabels] = useState(true);
@@ -219,8 +217,6 @@ function Index() {
       .catch(() => toast.error("Failed to render PNG"));
   };
 
-  const exportProfilePng = () =>
-    exportContainerAsPng("[data-export-svg]", "seismic_profile.png", "Profile");
 
   const exportTwtDepthPng = () =>
     exportContainerAsPng("[data-export-twt-depth]", "twt_depth_function.png", "TWT–Depth chart");
@@ -230,21 +226,6 @@ function Index() {
     if (!derived.length) return toast.error("Need at least 2 TWT,Vrms rows");
     setLayers(derived);
     toast.success(`Derived ${derived.length} interval velocities via Dix`);
-  };
-  const applyCheckshot = () => {
-    const rows = parseTwoCol(csText);
-    const picks: CheckshotPick[] = rows.map(([twt, depth]) => ({ twt, depth }));
-    const ints = checkshotIntervals(picks);
-    if (!ints.length) return toast.error("Need ≥2 TWT,Depth rows");
-    setLayers(ints.map((x, i) => ({
-      id: uid(),
-      name: `Checkshot ${i + 1}`,
-      topTwt: x.topTwt,
-      velocity: Math.round(x.vint),
-      color: LITHOLOGY_PRESETS[(i + 3) % LITHOLOGY_PRESETS.length].color,
-      uncertaintyPct: 2,
-    })));
-    toast.success(`Calibrated ${ints.length} layers from checkshot`);
   };
 
   return (
@@ -264,18 +245,6 @@ function Index() {
               <Upload className="size-4" /> Import CSV
             </Button>
             <Button variant="outline" size="sm" onClick={exportCsv}><Download className="size-4" /> CSV</Button>
-            <Select value={String(exportDpi)} onValueChange={(v) => setExportDpi(Number(v))}>
-              <SelectTrigger className="h-9 w-[110px]" aria-label="PNG export DPI">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="96">96 DPI (web)</SelectItem>
-                <SelectItem value="150">150 DPI</SelectItem>
-                <SelectItem value="300">300 DPI (print)</SelectItem>
-                <SelectItem value="600">600 DPI</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button variant="outline" size="sm" onClick={exportProfilePng}><Download className="size-4" /> PNG</Button>
             <SavedModels layers={layers} onLoad={(ls) => setLayers(ls.map((l) => ({ ...l, id: uid() })))} />
             <AuthHeaderButton />
           </div>
@@ -288,35 +257,25 @@ function Index() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Velocity model</CardTitle>
-              <CardDescription>Choose how interval velocities are defined.</CardDescription>
+              <CardDescription>Define interval velocities from RMS velocity picks using the Dix equation.</CardDescription>
             </CardHeader>
             <CardContent>
-              <Tabs value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
-                <TabsList className="grid grid-cols-3 w-full">
-                  <TabsTrigger value="dix">Dix (RMS)</TabsTrigger>
-                  <TabsTrigger value="checkshot">Checkshot</TabsTrigger>
-                  <TabsTrigger value="constant">Constant</TabsTrigger>
-                </TabsList>
-                <TabsContent value="dix" className="pt-3 space-y-2">
-                  <Label className="text-xs">TWT (ms), Vrms (m/s)</Label>
+              <div className="space-y-3">
+                <div className="rounded-md border bg-muted/30 p-3 space-y-1">
+                  <p className="text-xs font-medium text-foreground">Dix interval-velocity equation</p>
+                  <p className="font-mono text-xs leading-relaxed">
+                    V<sub>int,i</sub> = √[(V<sub>rms,i</sub>²·t<sub>i</sub> − V<sub>rms,i−1</sub>²·t<sub>i−1</sub>) / (t<sub>i</sub> − t<sub>i−1</sub>)]
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs">TWT (ms), V<sub>rms</sub> (m/s)</Label>
                   <textarea
                     className="w-full h-28 rounded-md border bg-background p-2 font-mono text-xs"
                     value={rmsText} onChange={(e) => setRmsText(e.target.value)}
                   />
                   <Button size="sm" onClick={applyDix}>Compute interval velocities</Button>
-                </TabsContent>
-                <TabsContent value="checkshot" className="pt-3 space-y-2">
-                  <Label className="text-xs">TWT (ms), Depth (m) — paste or import CSV</Label>
-                  <textarea
-                    className="w-full h-28 rounded-md border bg-background p-2 font-mono text-xs"
-                    value={csText} onChange={(e) => setCsText(e.target.value)}
-                  />
-                  <Button size="sm" onClick={applyCheckshot}>Calibrate model</Button>
-                </TabsContent>
-                <TabsContent value="constant" className="pt-3">
-                  <p className="text-xs text-muted-foreground">Edit layers manually below. Each layer holds a constant interval velocity.</p>
-                </TabsContent>
-              </Tabs>
+                </div>
+              </div>
             </CardContent>
           </Card>
 
@@ -430,8 +389,19 @@ function Index() {
                   <CardDescription>Cumulative depth at each TWT step (one-way depth model).</CardDescription>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
+                  <Select value={String(exportDpi)} onValueChange={(v) => setExportDpi(Number(v))}>
+                    <SelectTrigger className="h-9 w-[110px]" aria-label="PNG export DPI">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="96">96 DPI (web)</SelectItem>
+                      <SelectItem value="150">150 DPI</SelectItem>
+                      <SelectItem value="300">300 DPI (print)</SelectItem>
+                      <SelectItem value="600">600 DPI</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <Button variant="outline" size="sm" onClick={exportTwtDepthPng}>
-                    <Download className="size-4" /> PNG ({exportDpi} DPI)
+                    <Download className="size-4" /> PNG
                   </Button>
                 </div>
               </div>
