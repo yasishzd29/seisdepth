@@ -248,9 +248,7 @@ function Index() {
             <Button variant="outline" size="sm" asChild>
               <a href="/documentation.html" target="_blank" rel="noopener noreferrer">Docs</a>
             </Button>
-            <Button variant="outline" size="sm" asChild>
-              <a href="mailto:support@seisdepth.com?subject=SeisDepth%20Inquiry">Contact us</a>
-            </Button>
+            <ContactDialog />
             <SavedModels layers={layers} onLoad={(ls) => setLayers(ls.map((l) => ({ ...l, id: uid() })))} />
             <AuthHeaderButton />
           </div>
