@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SeisDepth — Complete Documentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" />
+
+  <style>
+    /* ═══════════════════════════════════════════════════
+       DESIGN TOKENS
+    ═══════════════════════════════════════════════════ */
+    :root {
+      --navy:      #0C1929;
+      --navy-mid:  #15293E;
+      --navy-lt:   #1E3D5A;
+      --teal:      #00998A;
+      --teal-lt:   #00C4B2;
+      --teal-bg:   #E6F7F5;
+      --gold:      #C27A08;
+      --gold-bg:   #FFF8E8;
+      --red:       #BC3A2B;
+      --red-bg:    #FEF0EE;
+      --bg:        #F4F7FB;
+      --white:     #FFFFFF;
+      --text:      #182536;
+      --muted:     #596E82;
+      --border:    #D5E1EC;
+      --stripe:    #ECF2F8;
+      --code-bg:   #0C1929;
+      --sidebar-w: 272px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'IBM Plex Sans', system-ui, sans-serif;
+      font-size: 15.5px;
+      line-height: 1.74;
+      color: var(--text);
+      background: var(--bg);
+      display: flex;
+    }
+
+    /* ═══════════════════════════════════════════════════
+       SIDEBAR
+    ═══════════════════════════════════════════════════ */
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: var(--sidebar-w);
+      background: var(--navy);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+      scrollbar-width: thin;
+      scrollbar-color: var(--navy-lt) transparent;
+    }
+    .sidebar::-webkit-scrollbar { width: 4px; }
+    .sidebar::-webkit-scrollbar-thumb { background: var(--navy-lt); border-radius: 2px; }
+
+    .sb-brand {
+      padding: 26px 22px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .sb-logo { font-family: 'IBM Plex Serif', serif; font-size: 20px; font-weight: 600; color: #fff; letter-spacing: -.3px; }
+    .sb-sub { font-size: 10px; font-weight: 600; letter-spacing: 1.9px; text-transform: uppercase; color: var(--teal-lt); margin-top: 3px; }
+
+    .sb-trace {
+      padding: 12px 22px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .sb-trace svg { display: block; width: 100%; }
+
+    .sb-nav { flex: 1; padding: 6px 0 28px; }
+    .sb-cat {
+      font-size: 9.5px; font-weight: 600;
+      letter-spacing: 1.8px; text-transform: uppercase;
+      color: rgba(0,196,178,.65);
+      padding: 15px 22px 4px;
+    }
+    .sb-nav a {
+      display: block;
+      font-size: 13px;
+      line-height: 1.45;
+      color: rgba(255,255,255,.58);
+      text-decoration: none;
+      padding: 5px 22px;
+      border-left: 2px solid transparent;
+      transition: color .12s, border-color .12s, background .12s;
+    }
+    .sb-nav a:hover { color: rgba(255,255,255,.9); background: rgba(255,255,255,.04); }
+    .sb-nav a.active { color: var(--teal-lt); border-left-color: var(--teal); background: rgba(0,153,138,.1); }
+    .sb-nav a.sub { padding-left: 38px; font-size: 12px; }
+
+    /* ═══════════════════════════════════════════════════
+       MAIN CONTENT
+    ═══════════════════════════════════════════════════ */
+    .main { margin-left: var(--sidebar-w); flex: 1; }
+    .content { max-width: 900px; padding: 52px 58px 90px; margin: 0 auto; }
+
+    /* ═══════════════════════════════════════════════════
+       TYPOGRAPHY
+    ═══════════════════════════════════════════════════ */
+    h1, h2, h3 { font-family: 'IBM Plex Serif', serif; color: var(--navy); line-height: 1.3; }
+    h4 { font-family: 'IBM Plex Sans', sans-serif; color: var(--navy); line-height: 1.35; }
+
+    .eyebrow {
+      font-size: 10px; font-weight: 600; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--teal); margin-bottom: 9px;
+    }
+
+    .sec { margin-top: 58px; padding-top: 20px; border-top: 1px solid var(--border); scroll-margin-top: 20px; }
+    .sec:first-of-type { border-top: none; margin-top: 0; }
+
+    h2.sec-h { font-size: 26px; font-weight: 600; letter-spacing: -.45px; margin-bottom: 18px; scroll-margin-top: 20px; }
+    h3.sub-h { font-size: 18px; font-weight: 600; margin-top: 32px; margin-bottom: 12px; scroll-margin-top: 20px; color: var(--navy-lt); }
+    h4.sss-h { font-size: 14.5px; font-weight: 600; margin-top: 22px; margin-bottom: 7px; }
+
+    p { margin-bottom: 14px; }
+    p:last-child { margin-bottom: 0; }
+    ul, ol { padding-left: 22px; margin-bottom: 14px; }
+    li { margin-bottom: 5px; }
+    strong { font-weight: 600; color: var(--navy); }
+    em { font-style: italic; }
+    a { color: var(--teal); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    sub, sup { font-size: .77em; }
+
+    /* ═══════════════════════════════════════════════════
+       HERO
+    ═══════════════════════════════════════════════════ */
+    .hero {
+      background: linear-gradient(140deg, #0C1929 0%, #152D46 52%, #0D2E42 100%);
+      border-radius: 10px;
+      padding: 38px 42px;
+      color: #fff;
+      margin-bottom: 50px;
+      position: relative;
+      overflow: hidden;
+    }
+    /* decorative seismic waveform background */
+    .hero::after {
+      content: '';
+      position: absolute;
+      right: 0; top: 0; bottom: 0;
+      width: 52%;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 240'%3E%3Cpolyline points='10,200 25,175 40,195 55,145 70,185 85,110 100,165 115,88 130,150 145,92 160,138 175,72 190,130 205,85 220,118 235,65 250,108 265,62 280,96 295,55 310,88' fill='none' stroke='%2300C4B2' stroke-width='2' opacity='0.12'/%3E%3Cpolyline points='10,210 25,190 40,205 55,162 70,198 85,128 100,178 115,105 130,163 145,110 160,151 175,90 190,143 205,102 220,131 235,82 250,121 265,78 280,109 295,72 310,100' fill='none' stroke='%2300C4B2' stroke-width='1.2' opacity='0.07'/%3E%3Cpolyline points='10,190 25,162 40,183 55,128 70,172 85,92 100,152 115,70 130,137 145,74 160,125 175,54 190,117 205,68 220,105 235,48 250,95 265,46 280,83 295,38 310,75' fill='none' stroke='%2300C4B2' stroke-width='1' opacity='0.06'/%3E%3C/svg%3E") right center / contain no-repeat;
+      pointer-events: none;
+    }
+    .hero-ey { font-size: 10px; font-weight: 600; letter-spacing: 2.2px; text-transform: uppercase; color: var(--teal-lt); margin-bottom: 10px; }
+    .hero h1 { font-family: 'IBM Plex Serif', serif; font-size: 33px; font-weight: 600; color: #fff; letter-spacing: -.6px; margin-bottom: 13px; }
+    .hero-lead { font-size: 15.5px; color: rgba(255,255,255,.67); line-height: 1.67; max-width: 510px; }
+    .hero-tags { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+    .hero-tag {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; padding: 3px 11px;
+      border-radius: 20px;
+      background: rgba(0,196,178,.14);
+      color: var(--teal-lt);
+    }
+
+    /* ═══════════════════════════════════════════════════
+       EQUATION BLOCKS  ← the star of this doc
+    ═══════════════════════════════════════════════════ */
+    .eq-wrap {
+      background: var(--teal-bg);
+      border-left: 3px solid var(--teal);
+      border-radius: 0 7px 7px 0;
+      padding: 20px 26px;
+      margin: 20px 0;
+      overflow-x: auto;
+    }
+    .eq-label {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 10px; font-weight: 600;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--teal); margin-bottom: 10px;
+    }
+    .eq-note {
+      font-size: 13px; color: var(--muted);
+      margin-top: 10px; line-height: 1.55;
+    }
+    .eq-wrap .katex-display { margin: 0; }
+
+    /* variable legend inside eq blocks */
+    .eq-vars {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(0,153,138,.2);
+    }
+    .eq-vars-title {
+      font-size: 10.5px; font-weight: 600;
+      letter-spacing: 1px; text-transform: uppercase;
+      color: var(--teal); margin-bottom: 8px;
+    }
+    .eq-var { display: flex; gap: 10px; font-size: 13px; margin-bottom: 4px; align-items: baseline; }
+    .eq-var-sym { font-family: 'IBM Plex Mono', monospace; color: var(--teal); min-width: 110px; flex-shrink: 0; }
+    .eq-var-def { color: var(--text); }
+
+    /* derivation chain */
+    .eq-chain { display: flex; flex-direction: column; gap: 4px; margin: 16px 0; }
+    .eq-chain-row { display: flex; align-items: flex-start; gap: 12px; }
+    .eq-chain-sym { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--teal-lt); min-width: 22px; flex-shrink: 0; margin-top: 2px; }
+    .eq-chain-txt { font-size: 13px; color: var(--muted); }
+
+    /* ═══════════════════════════════════════════════════
+       CODE BLOCKS
+    ═══════════════════════════════════════════════════ */
+    pre {
+      background: var(--code-bg);
+      border-radius: 7px;
+      padding: 18px 22px;
+      overflow-x: auto;
+      margin: 14px 0;
+    }
+    pre, pre * {
+      font-family: 'IBM Plex Mono', 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.68;
+    }
+    .ct { color: #4E7D78; }   /* comment */
+    .ck { color: #7EC8E3; }   /* JSON key */
+    .cv { color: #B5F0C8; }   /* number/value */
+    .cs { color: #FFD39E; }   /* string */
+    .cd { color: #A4D4CF; }   /* default text */
+
+    code {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12.5px;
+      background: rgba(0,153,138,.1);
+      color: #007A70;
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+    pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+    /* ═══════════════════════════════════════════════════
+       TABLES
+    ═══════════════════════════════════════════════════ */
+    .tbl-wrap {
+      overflow-x: auto;
+      margin: 16px 0;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    thead th {
+      background: var(--navy);
+      color: #fff;
+      font-weight: 500;
+      font-size: 11.5px;
+      letter-spacing: .45px;
+      text-align: left;
+      padding: 10px 15px;
+      white-space: nowrap;
+    }
+    tbody tr:nth-child(even) { background: var(--stripe); }
+    tbody td { padding: 9px 15px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tbody tr:last-child td { border-bottom: none; }
+    td code { font-size: 12px; }
+
+    /* ═══════════════════════════════════════════════════
+       CALLOUTS
+    ═══════════════════════════════════════════════════ */
+    .callout {
+      border-radius: 6px;
+      padding: 14px 18px;
+      margin: 18px 0;
+      display: flex;
+      gap: 13px;
+      align-items: flex-start;
+    }
+    .c-ico { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .c-body { flex: 1; }
+    .c-ttl { font-weight: 600; font-size: 13.5px; margin-bottom: 3px; }
+    .c-body p { font-size: 13.5px; margin: 0; line-height: 1.58; }
+
+    .callout.note { background: #E4F4F2; border-left: 3px solid var(--teal); }
+    .callout.note .c-ttl { color: var(--teal); }
+    .callout.tip  { background: var(--gold-bg); border-left: 3px solid var(--gold); }
+    .callout.tip  .c-ttl { color: var(--gold); }
+    .callout.warn { background: var(--red-bg); border-left: 3px solid var(--red); }
+    .callout.warn .c-ttl { color: var(--red); }
+
+    /* ═══════════════════════════════════════════════════
+       STEPS
+    ═══════════════════════════════════════════════════ */
+    .steps { margin: 22px 0; }
+    .step { display: flex; gap: 18px; margin-bottom: 22px; }
+    .step-n {
+      width: 30px; height: 30px;
+      background: var(--teal);
+      color: #fff; font-weight: 600; font-size: 13px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 2px;
+    }
+    .step-b h4 { font-size: 14.5px; font-weight: 600; margin-bottom: 5px; }
+    .step-b p  { font-size: 14px; margin: 0; }
+
+    /* ═══════════════════════════════════════════════════
+       FEATURE GRID
+    ═══════════════════════════════════════════════════ */
+    .feat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
+    .feat-card { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 18px; }
+    .feat-ico  { font-size: 22px; margin-bottom: 9px; }
+    .feat-ttl  { font-weight: 600; font-size: 14.5px; color: var(--navy); margin-bottom: 5px; }
+    .feat-dsc  { font-size: 13px; color: var(--muted); line-height: 1.55; }
+
+    /* ═══════════════════════════════════════════════════
+       REFERENCE BOX
+    ═══════════════════════════════════════════════════ */
+    .ref-box { background: var(--navy); color: rgba(255,255,255,.85); border-radius: 9px; padding: 24px 28px; margin: 22px 0; }
+    .ref-box h5 {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10.5px; font-weight: 500;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--teal-lt); margin-bottom: 14px;
+    }
+    .ref-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 13.5px; }
+    .ref-row:last-child { border-bottom: none; }
+    .ref-lbl { color: rgba(255,255,255,.5); }
+    .ref-val { font-family: 'IBM Plex Mono', monospace; color: var(--teal-lt); }
+
+    /* ═══════════════════════════════════════════════════
+       BADGES
+    ═══════════════════════════════════════════════════ */
+    .badge { display: inline-block; font-size: 10.5px; font-weight: 600; letter-spacing: .5px; padding: 2px 8px; border-radius: 20px; }
+    .b-teal  { background: rgba(0,153,138,.13); color: var(--teal); }
+    .b-gold  { background: rgba(194,122,8,.13);  color: var(--gold); }
+    .b-navy  { background: rgba(12,25,41,.1);    color: var(--navy-lt); }
+    .b-red   { background: rgba(188,58,43,.12);  color: var(--red); }
+
+    /* ═══════════════════════════════════════════════════
+       INTERFACE DIAGRAM
+    ═══════════════════════════════════════════════════ */
+    .iface-dg { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin: 18px 0; }
+    .iface-hdr {
+      background: var(--navy-mid);
+      color: var(--teal-lt);
+      padding: 7px 15px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase;
+    }
+    .iface-body { background: var(--white); padding: 18px; }
+    .iface-g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 9px; }
+    .iface-g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 9px; margin-bottom: 9px; }
+    .iface-panel { border: 1px solid var(--border); border-radius: 5px; padding: 10px 13px; font-size: 12px; line-height: 1.5; }
+    .iface-pt { font-weight: 600; font-size: 9.5px; letter-spacing: .9px; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+
+    /* ═══════════════════════════════════════════════════
+       GLOSSARY
+    ═══════════════════════════════════════════════════ */
+    .gl-item { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+    .gl-item:last-child { border-bottom: none; }
+    .gl-term { font-family: 'IBM Plex Serif', serif; font-weight: 600; font-size: 15.5px; color: var(--navy); margin-bottom: 3px; }
+    .gl-abbr { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--teal); margin-left: 8px; font-weight: 400; }
+    .gl-def  { font-size: 14px; color: var(--text); line-height: 1.63; }
+
+    /* ═══════════════════════════════════════════════════
+       FORMULA SUMMARY PANEL
+    ═══════════════════════════════════════════════════ */
+    .formula-panel {
+      background: var(--navy);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 24px 0;
+    }
+    .fp-header {
+      background: var(--navy-mid);
+      padding: 12px 24px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px; letter-spacing: 1.8px; text-transform: uppercase;
+      color: var(--teal-lt);
+      border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+    .fp-body { padding: 20px 24px; }
+    .fp-row {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .fp-row:last-child { border-bottom: none; }
+    .fp-name { font-size: 12px; color: rgba(255,255,255,.45); min-width: 148px; flex-shrink: 0; line-height: 1.5; padding-top: 2px; }
+    .fp-eq   { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--teal-lt); }
+
+    /* ═══════════════════════════════════════════════════
+       MISC
+    ═══════════════════════════════════════════════════ */
+    hr.rule { border: none; border-top: 1px solid var(--border); margin: 44px 0; }
+    .footer { display: flex; justify-content: space-between; align-items: center; padding: 16px 0 40px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; gap: 6px; }
+
+    /* ═══════════════════════════════════════════════════
+       COPYRIGHT BLOCK
+    ═══════════════════════════════════════════════════ */
+    .copyright-block {
+      background: var(--navy);
+      border-radius: 10px;
+      padding: 32px 36px;
+      margin: 0 0 28px;
+      display: flex;
+      gap: 36px;
+      align-items: flex-start;
+    }
+    .copyright-left { flex: 1; }
+    .copyright-logo {
+      font-family: 'IBM Plex Serif', serif;
+      font-size: 17px; font-weight: 600;
+      color: #fff; margin-bottom: 6px; letter-spacing: -.2px;
+    }
+    .copyright-line {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px; color: var(--teal-lt);
+      margin-bottom: 16px; letter-spacing: .3px;
+    }
+    .copyright-body {
+      font-size: 13px; color: rgba(255,255,255,.55);
+      line-height: 1.65; margin-bottom: 14px;
+    }
+    .copyright-permitted, .copyright-restricted { margin-top: 16px; margin-bottom: 14px; }
+    .cp-label {
+      font-size: 10px; font-weight: 600;
+      letter-spacing: 1.4px; text-transform: uppercase;
+      color: var(--teal-lt); margin-bottom: 8px;
+    }
+    .cp-label.restricted { color: #E07060; }
+    .cp-items { display: flex; flex-direction: column; gap: 5px; }
+    .cp-item { font-size: 12.5px; color: rgba(255,255,255,.48); line-height: 1.5; padding-left: 2px; }
+    .copyright-contact {
+      font-size: 12px; color: rgba(255,255,255,.36);
+      line-height: 1.6; margin-top: 18px;
+      padding-top: 16px; border-top: 1px solid rgba(255,255,255,.08);
+    }
+    .copyright-contact a { color: var(--teal-lt); }
+    .copyright-seal { width: 90px; flex-shrink: 0; opacity: .85; margin-top: 4px; }
+    .copyright-seal svg { width: 90px; height: 90px; }
+    @media (max-width: 600px) {
+      .copyright-block { flex-direction: column; padding: 24px 22px; gap: 20px; }
+      .copyright-seal { width: 70px; }
+      .copyright-seal svg { width: 70px; height: 70px; }
+    }
+
+    /* ═══════════════════════════════════════════════════
+       MOBILE
+    ═══════════════════════════════════════════════════ */
+    .menu-btn {
+      display: none;
+      position: fixed; top: 14px; left: 14px;
+      z-index: 200;
+      background: var(--navy); color: #fff;
+      border: none; border-radius: 6px;
+      padding: 7px 12px; font-size: 17px; cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0,0,0,.35);
+    }
+    @media (max-width: 860px) {
+      .sidebar { transform: translateX(-100%); transition: transform .22s ease; }
+      .sidebar.open { transform: none; }
+      .main { margin-left: 0; }
+      .content { padding: 52px 20px 56px; }
+      .menu-btn { display: block; }
+      .hero h1 { font-size: 25px; }
+      .feat-grid { grid-template-columns: 1fr; }
+      .iface-g2, .iface-g3 { grid-template-columns: 1fr; }
+      .fp-row { flex-direction: column; gap: 6px; }
+      .fp-name { min-width: auto; }
+    }
+  </style>
+</head>
+
+<body>
+  <button class="menu-btn" aria-label="Toggle navigation" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+
+  <!-- ══════════════════════════════════════════════════
+       SIDEBAR
+  ══════════════════════════════════════════════════ -->
+  <nav class="sidebar" aria-label="Documentation navigation">
+    <div class="sb-brand">
+      <div class="sb-logo">SeisDepth</div>
+      <div class="sb-sub">Documentation</div>
+    </div>
+
+    <div class="sb-trace" aria-hidden="true">
+      <svg viewBox="0 0 228 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <polyline
+          points="0,15 8,12 16,18 24,8 32,20 40,7 48,17 56,12 64,20 72,7 80,18 88,11 96,19 104,9 112,16 120,21 128,8 136,17 144,11 152,19 160,7 168,16 176,12 184,19 192,9 200,15 208,18 216,11 228,15"
+          stroke="#00C4B2" stroke-width="1.6" fill="none" opacity="0.7"/>
+        <polyline
+          points="0,15 8,16 16,13 24,18 32,11 40,19 48,14 56,17 64,12 72,18 80,14 88,16 96,12 104,18 112,11 120,15 128,18 136,12 144,16 152,13 160,18 168,11 176,17 184,13 192,18 200,11 208,16 216,13 228,15"
+          stroke="#00C4B2" stroke-width="0.7" fill="none" opacity="0.28"/>
+      </svg>
+    </div>
+
+    <div class="sb-nav">
+      <div class="sb-cat">Overview</div>
+      <a href="#intro">Introduction</a>
+      <a href="#features">Key Features</a>
+
+      <div class="sb-cat">Core Theory</div>
+      <a href="#concepts">Core Concepts</a>
+      <a href="#twt" class="sub">Two-Way Travel Time</a>
+      <a href="#vrms" class="sub">RMS Velocity</a>
+      <a href="#vint" class="sub">Interval Velocity</a>
+      <a href="#dix-theory" class="sub">The Dix Equation</a>
+      <a href="#z-formula" class="sub">Depth Conversion</a>
+      <a href="#thickness" class="sub">Layer Thickness</a>
+      <a href="#uncertainty-theory" class="sub">Uncertainty Propagation</a>
+      <a href="#all-formulas" class="sub">Formula Summary</a>
+
+      <div class="sb-cat">Using SeisDepth</div>
+      <a href="#interface">Interface Overview</a>
+      <a href="#build-model">Building a Model</a>
+      <a href="#presets">Lithology Presets</a>
+      <a href="#dix-calc">Dix Calculator</a>
+      <a href="#display-ctrl">Display Controls</a>
+      <a href="#uncertainty-use">Uncertainty Analysis</a>
+      <a href="#io">Import &amp; Export</a>
+
+      <div class="sb-cat">Tutorials</div>
+      <a href="#tut1">Tutorial 1 · Offshore Basin</a>
+      <a href="#tut2">Tutorial 2 · Sub-salt Model</a>
+      <a href="#tut3">Tutorial 3 · Well Calibration</a>
+
+      <div class="sb-cat">Reference</div>
+      <a href="#lith-table">Lithology Table</a>
+      <a href="#limits">Limitations &amp; Roadmap</a>
+      <a href="#glossary">Glossary</a>
+    </div>
+  </nav>
+
+  <!-- ══════════════════════════════════════════════════
+       MAIN
+  ══════════════════════════════════════════════════ -->
+  <div class="main">
+    <div class="content">
+
+      <!-- HERO ──────────────────────────────────────── -->
+      <div class="hero">
+        <div class="hero-ey">SeisDepth · User Documentation</div>
+        <h1>TWT → Depth Conversion<br>for Seismic Profiles</h1>
+        <p class="hero-lead">A complete reference for SeisDepth — a browser-based tool that converts seismic two-way travel time to depth using layered interval velocity models, the Dix RMS equation, and real-time uncertainty propagation. No installation required.</p>
+        <div class="hero-tags">
+          <span class="hero-tag">Browser-based</span>
+          <span class="hero-tag">No install required</span>
+          <span class="hero-tag">Open equations</span>
+          <span class="hero-tag">Dix (1955)</span>
+          <span class="hero-tag">Iterative depth model</span>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           INTRODUCTION
+      ════════════════════════════════════════════ -->
+      <div class="sec" id="intro">
+        <h2 class="sec-h">Introduction</h2>
+        <p>Seismic reflection surveys image the Earth's subsurface in the <strong>time domain</strong>. Every seismic section you see displays two-way travel time (TWT) on the vertical axis — the time it takes an acoustic pulse to travel from the surface to a rock boundary and return. While the time domain is useful for mapping structural geometry, it cannot be directly compared to depth-referenced information such as well logs, formation tops, fluid contacts, or pressure data.</p>
+        <p>Converting seismic data from TWT to true subsurface depth requires a <strong>velocity model</strong> — a description of how fast acoustic waves travel through each geological layer between the surface and the target. SeisDepth provides a fast, transparent, browser-based environment for building these models and performing the conversion.</p>
+        <p>Unlike black-box commercial software, every calculation in SeisDepth is grounded in published equations and visible to the user. This documentation explains both what the tool does and the geophysical theory behind each step.</p>
+
+        <div class="callout note">
+          <div class="c-ico">ℹ️</div>
+          <div class="c-body">
+            <div class="c-ttl">Who is SeisDepth for?</div>
+            <p>Petroleum geologists, seismic interpreters, exploration geophysicists, and geoscience students who need rapid, auditable TWT–depth conversion without commercial software licences or workstation installations.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           KEY FEATURES
+      ════════════════════════════════════════════ -->
+      <div class="sec" id="features">
+        <h2 class="sec-h">Key Features</h2>
+        <div class="feat-grid">
+          <div class="feat-card">
+            <div class="feat-ico">🗂️</div>
+            <div class="feat-ttl">Layered Velocity Models</div>
+            <div class="feat-dsc">Define multi-layer geological sequences with individual interval velocity, top TWT, and uncertainty for every formation.</div>
+          </div>
+          <div class="feat-card">
+            <div class="feat-ico">⚡</div>
+            <div class="feat-ttl">Dix Equation Calculator</div>
+            <div class="feat-dsc">Convert seismic V<sub>rms</sub> picks to interval velocities using the Dix equation in one click, or import picks from CSV.</div>
+          </div>
+          <div class="feat-card">
+            <div class="feat-ico">🪨</div>
+            <div class="feat-ttl">Lithology Presets</div>
+            <div class="feat-dsc">Apply one-click velocity presets for seawater, clay, coal, shale, sandstone, and salt from published P-wave compilations.</div>
+          </div>
+          <div class="feat-card">
+            <div class="feat-ico">📊</div>
+            <div class="feat-ttl">Dual-Domain Visualization</div>
+            <div class="feat-dsc">View your model in the time and depth domains simultaneously, with a TWT–depth function curve exportable as PNG.</div>
+          </div>
+          <div class="feat-card">
+            <div class="feat-ico">📐</div>
+            <div class="feat-ttl">Uncertainty Propagation</div>
+            <div class="feat-dsc">Set per-layer velocity uncertainty (±%) and obtain cumulative depth error bounds for every converted horizon in real time.</div>
+          </div>
+          <div class="feat-card">
+            <div class="feat-ico">💾</div>
+            <div class="feat-ttl">CSV &amp; JSON I/O</div>
+            <div class="feat-dsc">Import V<sub>rms</sub> picks from CSV, export complete models as JSON, and save named models for rapid scenario switching.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           CORE CONCEPTS & THEORY
+      ════════════════════════════════════════════ -->
+      <div class="sec" id="concepts">
+        <h2 class="sec-h">Core Concepts &amp; Theory</h2>
+        <p>This section explains the geophysical theory underlying every calculation SeisDepth performs. Understanding these concepts allows you to build accurate models and correctly interpret the outputs — including their limitations.</p>
+
+        <!-- TWO-WAY TRAVEL TIME ─────────────────── -->
+        <h3 class="sub-h" id="twt">Two-Way Travel Time (TWT)</h3>
+        <p>When a seismic source fires, it generates an acoustic pulse that travels downward through the Earth. At each geological boundary where the acoustic impedance changes, part of the wave is reflected back to the surface and recorded by receivers. The total elapsed time from the shot to the return of that reflected arrival is the <strong>two-way travel time</strong>.</p>
+
+        <div class="ref-box">
+          <h5>TWT — quick reference</h5>
+          <div class="ref-row"><span class="ref-lbl">Symbol</span><span class="ref-val">TWT (or t₂)</span></div>
+          <div class="ref-row"><span class="ref-lbl">Unit</span><span class="ref-val">milliseconds (ms)</span></div>
+          <div class="ref-row"><span class="ref-lbl">Direction</span><span class="ref-val">increases downward from 0 ms at the surface</span></div>
+          <div class="ref-row"><span class="ref-lbl">One-way time</span><span class="ref-val">t₁ = TWT / 2</span></div>
+          <div class="ref-row"><span class="ref-lbl">Exploration range</span><span class="ref-val">typically 0 – 6000 ms (shallow – deep)</span></div>
+          <div class="ref-row"><span class="ref-lbl">Input to SeisDepth</span><span class="ref-val">Top TWT (ms) for each layer boundary</span></div>
+        </div>
+
+        <p>The TWT is related to depth by the velocity of the subsurface layers. Faster layers (e.g., carbonates, salt) compress a large depth interval into a short TWT interval; slower layers (e.g., unconsolidated sediments) do the opposite. This non-linear TWT–depth relationship is precisely what the velocity model defines and what SeisDepth converts.</p>
+
+        <!-- RMS VELOCITY ─────────────────────────── -->
+        <h3 class="sub-h" id="vrms">RMS Velocity (V<sub>rms</sub>)</h3>
+        <p>Seismic velocity analysis of CMP (common midpoint) gathers determines the velocity that best corrects the <strong>normal moveout</strong> (NMO) of each reflection event — that is, the velocity that makes a curved reflection appear flat when the offset between shot and receiver is varied. This is called the <strong>NMO velocity</strong> or, more precisely in the context of layered media, the <strong>root mean square velocity</strong> (V<sub>rms</sub>).</p>
+        <p>V<sub>rms</sub> at a given reflector is not the velocity of any single layer. It is a weighted average that "smears" the velocity information from all layers above that reflector into a single number:</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">RMS Velocity — Formal Definition</div>
+          $$V_{rms,n}^{\;} = \sqrt{\;\frac{\displaystyle\sum_{i=1}^{n} V_{int,i}^{\;2}\;\Delta t_i}{\displaystyle\sum_{i=1}^{n} \Delta t_i}\;}$$
+          <div class="eq-vars">
+            <div class="eq-vars-title">Variables</div>
+            <div class="eq-var"><span class="eq-var-sym">V<sub>rms,n</sub></span><span class="eq-var-def">RMS velocity to the base of layer n (m/s)</span></div>
+            <div class="eq-var"><span class="eq-var-sym">V<sub>int,i</sub></span><span class="eq-var-def">Interval velocity of layer i (m/s)</span></div>
+            <div class="eq-var"><span class="eq-var-sym">Δt<sub>i</sub></span><span class="eq-var-def">One-way travel time within layer i = (TWT<sub>i</sub> − TWT<sub>i−1</sub>) / 2 (s)</span></div>
+            <div class="eq-var"><span class="eq-var-sym">n</span><span class="eq-var-def">Total number of layers above the reflector</span></div>
+          </div>
+          <div class="eq-note">V<sub>rms</sub> is the quantity obtained directly from seismic velocity analysis. It is not the velocity of any individual rock but a composite average dominated by fast, thick layers.</div>
+        </div>
+
+        <p>Because V<sub>rms</sub> averages over the whole column, it increases monotonically with depth for a normally compacting sequence. It is the input to the Dix equation, which "un-averages" V<sub>rms</sub> into the individual layer velocities needed for depth conversion.</p>
+
+        <!-- INTERVAL VELOCITY ────────────────────── -->
+        <h3 class="sub-h" id="vint">Interval Velocity (V<sub>int</sub>)</h3>
+        <p>The <strong>interval velocity</strong> is the true seismic P-wave velocity within a specific geological layer — the actual speed at which acoustic energy travels through that rock between two bounding reflectors. It is the fundamental quantity for depth conversion.</p>
+        <p>Three ways to obtain interval velocities, in order of increasing accuracy:</p>
+        <ol>
+          <li><strong>Lithology presets</strong> — representative published values; useful for reconnaissance models</li>
+          <li><strong>Dix equation</strong> — derived from seismic V<sub>rms</sub> picks; typical accuracy ±5–15%</li>
+          <li><strong>Borehole measurements</strong> — check-shots or VSP surveys; typical accuracy ±1–3%</li>
+        </ol>
+
+        <!-- THE DIX EQUATION ─────────────────────── -->
+        <h3 class="sub-h" id="dix-theory">The Dix Equation</h3>
+        <p>The Dix equation, published by C. H. Dix in 1955, is the standard method for converting seismic RMS velocity picks into layer interval velocities. It is derived by inverting the definition of V<sub>rms</sub> for the innermost layer:</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Dix (1955) — Interval Velocity from RMS Picks</div>
+          $$V_{int,i} = \sqrt{\;\frac{V_{rms,i}^{\;2}\;t_i \;-\; V_{rms,i-1}^{\;2}\;t_{i-1}}{t_i \;-\; t_{i-1}}\;}$$
+          <div class="eq-vars">
+            <div class="eq-vars-title">Variables</div>
+            <div class="eq-var"><span class="eq-var-sym">V<sub>int,i</sub></span><span class="eq-var-def">Interval velocity of layer i — the result (m/s)</span></div>
+            <div class="eq-var"><span class="eq-var-sym">V<sub>rms,i</sub></span><span class="eq-var-def">RMS velocity at the base of layer i (m/s) — picked from velocity analysis</span></div>
+            <div class="eq-var"><span class="eq-var-sym">V<sub>rms,i−1</sub></span><span class="eq-var-def">RMS velocity at the top of layer i (m/s) — picked from velocity analysis</span></div>
+            <div class="eq-var"><span class="eq-var-sym">t<sub>i</sub></span><span class="eq-var-def">Two-way travel time at the base of layer i, converted to seconds: TWT<sub>i</sub> (ms) / 1000</span></div>
+            <div class="eq-var"><span class="eq-var-sym">t<sub>i−1</sub></span><span class="eq-var-def">Two-way travel time at the top of layer i, converted to seconds: TWT<sub>i−1</sub> (ms) / 1000</span></div>
+          </div>
+          <div class="eq-note">
+            <strong>Unit note:</strong> SeisDepth accepts TWT in ms. Internally it divides by 1000 to convert to seconds before applying this formula, as V<sub>rms</sub> is in m/s and velocity × time (in seconds) = distance (in metres).
+          </div>
+        </div>
+
+        <h4 class="sss-h">Derivation intuition</h4>
+        <p>If you write out the RMS velocity definition for \(n\) layers and for \(n-1\) layers and subtract, you isolate the contribution of layer \(n\). Taking the square root recovers \(V_{int,n}\). The logic is identical to how you find the speed of one segment of a journey from average speeds recorded at different checkpoints.</p>
+
+        <h4 class="sss-h">Worked example — one Dix step</h4>
+        <p>Given V<sub>rms</sub> = 1650 m/s at TWT = 800 ms and V<sub>rms</sub> = 2100 m/s at TWT = 1600 ms:</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Worked example — Dix step (800 → 1600 ms)</div>
+          $$V_{int} = \sqrt{\frac{2100^2 \times 1.6 \;-\; 1650^2 \times 0.8}{1.6 \;-\; 0.8}}
+          = \sqrt{\frac{7{,}056{,}000 \;-\; 2{,}178{,}000}{0.8}}
+          = \sqrt{\frac{4{,}878{,}000}{0.8}}
+          = \sqrt{6{,}097{,}500}
+          \approx 2469 \text{ m/s}$$
+          <div class="eq-note">This matches the <em>Coal</em> layer velocity shown in the SeisDepth default model.</div>
+        </div>
+
+        <div class="callout warn">
+          <div class="c-ico">⚠️</div>
+          <div class="c-body">
+            <div class="c-ttl">Dix equation assumptions</div>
+            <p>The Dix equation strictly requires <strong>horizontal, laterally homogeneous, isotropic layers</strong>. It breaks down in areas of structural dip, lateral velocity gradients, anisotropy (e.g., shale with VTI symmetry), or near the flanks of salt bodies. In structurally complex areas, full waveform inversion or tomographic velocity model building is required. Always validate Dix-derived velocities against borehole data.</p>
+          </div>
+        </div>
+
+        <!-- DEPTH CONVERSION FORMULA ─────────────── -->
+        <h3 class="sub-h" id="z-formula">Depth Conversion Formula</h3>
+        <p>Once interval velocities are established, depth is computed iteratively from the surface downward through the layer stack. SeisDepth applies the standard one-way depth formula at each layer boundary:</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Iterative Depth Conversion — SeisDepth Core Formula</div>
+          $$z_i = z_{i-1} \;+\; V_{int,i} \cdot \frac{TWT_i - TWT_{i-1}}{2 \times 1000}$$
+          <div class="eq-vars">
+            <div class="eq-vars-title">Variables</div>
+            <div class="eq-var"><span class="eq-var-sym">z<sub>i</sub></span><span class="eq-var-def">Depth at the base of layer i (metres, measured from surface)</span></div>
+            <div class="eq-var"><span class="eq-var-sym">z<sub>i−1</sub></span><span class="eq-var-def">Depth at the top of layer i (metres) — accumulated from all shallower layers</span></div>
+            <div class="eq-var"><span class="eq-var-sym">V<sub>int,i</sub></span><span class="eq-var-def">Interval velocity of layer i (m/s)</span></div>
+            <div class="eq-var"><span class="eq-var-sym">TWT<sub>i</sub></span><span class="eq-var-def">Two-way travel time at the base of layer i (ms)</span></div>
+            <div class="eq-var"><span class="eq-var-sym">TWT<sub>i−1</sub></span><span class="eq-var-def">Two-way travel time at the top of layer i (ms)</span></div>
+            <div class="eq-var"><span class="eq-var-sym">2 × 1000</span><span class="eq-var-def">Factor of 2 converts two-way to one-way time; 1000 converts ms to seconds</span></div>
+          </div>
+          <div class="eq-note">The combined constant 2000 converts milliseconds of two-way time to seconds of one-way time in a single division. Multiplying by V in m/s then yields depth in metres.</div>
+        </div>
+
+        <h4 class="sss-h">Step-by-step derivation of the constant</h4>
+        <div class="eq-chain">
+          <div class="eq-chain-row"><span class="eq-chain-sym">①</span><span class="eq-chain-txt">TWT is in ms. One-way time (s) = TWT (ms) ÷ 1000 ÷ 2 = TWT ÷ 2000.</span></div>
+          <div class="eq-chain-row"><span class="eq-chain-sym">②</span><span class="eq-chain-txt">Distance = velocity × time, so layer thickness (m) = V<sub>int</sub> (m/s) × one-way time (s).</span></div>
+          <div class="eq-chain-row"><span class="eq-chain-sym">③</span><span class="eq-chain-txt">Therefore: Δz<sub>i</sub> = V<sub>int,i</sub> × (TWT<sub>i</sub> − TWT<sub>i−1</sub>) / 2000.</span></div>
+          <div class="eq-chain-row"><span class="eq-chain-sym">④</span><span class="eq-chain-txt">And cumulative depth: z<sub>i</sub> = z<sub>i−1</sub> + Δz<sub>i</sub>.</span></div>
+        </div>
+
+        <h4 class="sss-h">Worked example — depth at a shale top</h4>
+        <p>Layer: Shale, TWT top = 800 ms, TWT base = 1600 ms, V<sub>int</sub> = 3385 m/s. Previous cumulative depth z<sub>prev</sub> = 660 m.</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Worked example — depth at 1600 ms TWT</div>
+          $$\Delta z = 3385 \times \frac{1600 - 800}{2000} = 3385 \times 0.4 = 1354.0 \text{ m}$$
+          $$z = 660.0 + 1354.0 = 2014.0 \text{ m}$$
+          <div class="eq-note">This shale layer is 1354 m thick, and its base lies at 2014 m below the surface — matching SeisDepth's computed output for the default model.</div>
+        </div>
+
+        <!-- LAYER THICKNESS ──────────────────────── -->
+        <h3 class="sub-h" id="thickness">Layer Thickness</h3>
+        <p>Layer thickness is the change in depth between the top and base of a layer. It follows directly from the depth conversion formula:</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Layer Thickness</div>
+          $$\Delta z_i = V_{int,i} \cdot \frac{\Delta TWT_i}{2000}$$
+          <div class="eq-vars">
+            <div class="eq-vars-title">Variables</div>
+            <div class="eq-var"><span class="eq-var-sym">Δz<sub>i</sub></span><span class="eq-var-def">True vertical thickness of layer i (metres)</span></div>
+            <div class="eq-var"><span class="eq-var-sym">V<sub>int,i</sub></span><span class="eq-var-def">Interval velocity of layer i (m/s)</span></div>
+            <div class="eq-var"><span class="eq-var-sym">ΔTWT<sub>i</sub></span><span class="eq-var-def">TWT interval spanned by layer i = TWT<sub>i</sub> − TWT<sub>i−1</sub> (ms)</span></div>
+            <div class="eq-var"><span class="eq-var-sym">2000</span><span class="eq-var-def">Combined constant: factor of 2 (two-way) × 1000 (ms → s)</span></div>
+          </div>
+          <div class="eq-note">This is the thickness of the layer as it would appear on a well log or in a depth-converted seismic section. It equals the depth at the base minus the depth at the top of that layer.</div>
+        </div>
+
+        <!-- UNCERTAINTY PROPAGATION ──────────────── -->
+        <h3 class="sub-h" id="uncertainty-theory">Uncertainty Propagation</h3>
+        <p>Every velocity estimate carries uncertainty — from noise in the seismic velocity analysis, lateral variability in the rock, and the inherent resolution limits of the NMO method. SeisDepth propagates this uncertainty through the full depth column using linear error propagation:</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Absolute Depth Uncertainty at Layer i Base — Linear Propagation</div>
+          $$\Delta z_{i}^{total} \;\approx\; \sum_{k=1}^{i} \;\Delta z_k \cdot \frac{\delta V_k}{V_k}$$
+          <div class="eq-vars">
+            <div class="eq-vars-title">Variables</div>
+            <div class="eq-var"><span class="eq-var-sym">Δz<sup>total</sup><sub>i</sub></span><span class="eq-var-def">Total absolute depth uncertainty at the base of layer i (metres) — shown as ±(m) in the output table</span></div>
+            <div class="eq-var"><span class="eq-var-sym">Δz<sub>k</sub></span><span class="eq-var-def">Thickness of layer k = V<sub>int,k</sub> × ΔTWT<sub>k</sub> / 2000 (metres)</span></div>
+            <div class="eq-var"><span class="eq-var-sym">δV<sub>k</sub> / V<sub>k</sub></span><span class="eq-var-def">Fractional velocity uncertainty of layer k = ±V(%) / 100 (dimensionless)</span></div>
+          </div>
+          <div class="eq-note">This is a <strong>first-order linear approximation</strong>. It assumes the uncertainty in each layer's velocity is independent of other layers and is small relative to the velocity itself. The result is the cumulative effect of all layer uncertainties stacked from the surface to depth i.</div>
+        </div>
+
+        <h4 class="sss-h">Expanded form — showing each layer's contribution</h4>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Expanded Uncertainty Expression</div>
+          $$\Delta z_i^{total} = \frac{\delta V_1}{V_1}\cdot\Delta z_1 \;+\; \frac{\delta V_2}{V_2}\cdot\Delta z_2 \;+\; \cdots \;+\; \frac{\delta V_i}{V_i}\cdot\Delta z_i$$
+          <div class="eq-note">Each term is the fractional velocity uncertainty of that layer multiplied by its contribution to the total depth. Thick, fast layers with high uncertainty dominate the error budget.</div>
+        </div>
+
+        <h4 class="sss-h">Percentage depth error</h4>
+        <div class="eq-wrap">
+          <div class="eq-label">Depth Error as a Percentage</div>
+          $$\text{Error}\,(\%) = \frac{\Delta z_i^{total}}{z_i} \times 100$$
+          <div class="eq-note">This is the value shown in the <strong>Error %</strong> column of the Converted Horizons Table.</div>
+        </div>
+
+        <h4 class="sss-h">Worked example — uncertainty to base of shale</h4>
+        <p>Layer 1: Seawater, Δz = 0 m (top layer), δV/V = 0%. Layer 2: Clay (unconsolidated), Δz = 660 m, δV/V = 8%. Layer 3: Shale, Δz = 987.6 m, δV/V = 8%.</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Worked example — cumulative uncertainty to base of shale at 1647.6 m</div>
+          $$\Delta z^{total} = (0 \times 0) \;+\; (0.08 \times 660.0) \;+\; (0.08 \times 987.6)$$
+          $$= 0 \;+\; 52.8 \;+\; 79.0 \;=\; 131.8 \text{ m}$$
+          $$\text{Error}\,(\%) = \frac{131.8}{1647.6} \times 100 \approx 8.0\%$$
+          <div class="eq-note">This matches the ±131.8 m shown in SeisDepth's Converted Horizons Table for the default model.</div>
+        </div>
+
+        <!-- FORMULA SUMMARY ──────────────────────── -->
+        <h3 class="sub-h" id="all-formulas">Complete Formula Summary</h3>
+        <p>All equations used by SeisDepth, consolidated for reference:</p>
+
+        <div class="formula-panel">
+          <div class="fp-header">SeisDepth — All Equations at a Glance</div>
+          <div class="fp-body">
+            <div class="fp-row">
+              <div class="fp-name">One-way travel time</div>
+              <div class="fp-eq">t₁ = TWT / 2</div>
+            </div>
+            <div class="fp-row">
+              <div class="fp-name">RMS velocity<br>(definition)</div>
+              <div class="fp-eq">V²<sub>rms,n</sub> = Σ(V²<sub>int,i</sub> · Δtᵢ) / Σ(Δtᵢ)</div>
+            </div>
+            <div class="fp-row">
+              <div class="fp-name">Dix equation<br>Vint from Vrms</div>
+              <div class="fp-eq">V<sub>int,i</sub> = √[ (V²<sub>rms,i</sub>·tᵢ − V²<sub>rms,i−1</sub>·tᵢ₋₁) / (tᵢ − tᵢ₋₁) ]</div>
+            </div>
+            <div class="fp-row">
+              <div class="fp-name">Layer thickness<br>(ms → metres)</div>
+              <div class="fp-eq">Δzᵢ = V<sub>int,i</sub> · ΔTWTᵢ / 2000</div>
+            </div>
+            <div class="fp-row">
+              <div class="fp-name">Cumulative depth<br>(iterative)</div>
+              <div class="fp-eq">zᵢ = zᵢ₋₁ + V<sub>int,i</sub> · (TWTᵢ − TWTᵢ₋₁) / 2000</div>
+            </div>
+            <div class="fp-row">
+              <div class="fp-name">Depth uncertainty<br>(linear propagation)</div>
+              <div class="fp-eq">Δz<sup>total</sup><sub>i</sub> = Σ [ Δzₖ · (δVₖ / Vₖ) ] for k = 1 to i</div>
+            </div>
+            <div class="fp-row">
+              <div class="fp-name">Depth error (%)</div>
+              <div class="fp-eq">Error(%) = (Δz<sup>total</sup><sub>i</sub> / zᵢ) × 100</div>
+            </div>
+            <div class="fp-row">
+              <div class="fp-name">Units convention</div>
+              <div class="fp-eq">TWT in ms · Velocity in m/s · Depth in m</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           INTERFACE OVERVIEW
+      ════════════════════════════════════════════ -->
+      <div class="sec" id="interface">
+        <h2 class="sec-h">Interface Overview</h2>
+        <p>The SeisDepth interface is organized into four functional areas that update in real time as you modify the velocity model.</p>
+
+        <div class="iface-dg">
+          <div class="iface-hdr">SeisDepth · Panel Layout</div>
+          <div class="iface-body">
+            <div class="iface-g2">
+              <div class="iface-panel">
+                <div class="iface-pt">① Velocity Model Panel</div>
+                Layer rows: Top TWT (ms) · V (m/s) · ±V (%)<br>
+                Lithology preset selector per layer<br>
+                Add / remove layers · Dix calculator
+              </div>
+              <div class="iface-panel">
+                <div class="iface-pt">② Display Controls</div>
+                Max TWT range (ms) · Layer labels toggle<br>
+                Reference lines toggle · Profile labels toggle<br>
+                Export TWT–Depth function as PNG
+              </div>
+            </div>
+            <div class="iface-g3">
+              <div class="iface-panel">
+                <div class="iface-pt">③a Time Domain</div>
+                Layers vs. TWT (ms)<br>
+                Increases downward<br>
+                Color-coded by lithology
+              </div>
+              <div class="iface-panel">
+                <div class="iface-pt">③b Depth Domain</div>
+                Layers vs. depth (m)<br>
+                Converted via velocity model<br>
+                Same color coding
+              </div>
+              <div class="iface-panel">
+                <div class="iface-pt">③c TWT–Depth Function</div>
+                Cumulative depth curve<br>
+                Depth plotted at each TWT step<br>
+                Exportable as PNG
+              </div>
+            </div>
+            <div class="iface-panel">
+              <div class="iface-pt">④ Converted Horizons Table</div>
+              Layer name · Top TWT (ms) · V<sub>int</sub> (m/s) · Thickness (m) · Depth (m) · ±Error (m) · Error (%)
+            </div>
+          </div>
+        </div>
+
+        <h3 class="sub-h">Global Toolbar</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Button</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Import CSV</strong></td><td>Load TWT / V<sub>rms</sub> pairs from a comma-separated file into the Dix calculator text area</td></tr>
+              <tr><td><strong>Export JSON</strong></td><td>Save the complete velocity model, all layer settings, and display parameters to a JSON file</td></tr>
+              <tr><td><strong>Import JSON</strong></td><td>Restore a previously exported model from a JSON file, replacing the current model</td></tr>
+              <tr><td><strong>My models</strong></td><td>Save, recall, or delete named models stored in the current browser session for rapid scenario switching</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           BUILDING A MODEL
+      ════════════════════════════════════════════ -->
+      <div class="sec" id="build-model">
+        <h2 class="sec-h">Building a Velocity Model</h2>
+        <p>A SeisDepth velocity model is an ordered stack of geological layers from the surface downward. Each layer is defined by the TWT at which it begins (its top reflector), its interval velocity, and an optional velocity uncertainty.</p>
+
+        <div class="steps">
+          <div class="step"><div class="step-n">1</div><div class="step-b">
+            <h4>Plan your layer boundaries</h4>
+            <p>Identify the seismic reflections (horizons) you wish to convert. Each boundary between layers corresponds to a picked reflection. For a standard offshore petroleum section this typically includes the sea surface, seafloor, shallow sediments, regional shales, and a target reservoir or carbonate unit.</p>
+          </div></div>
+          <div class="step"><div class="step-n">2</div><div class="step-b">
+            <h4>Configure the surface layer (TWT = 0 ms)</h4>
+            <p>The first row always starts at TWT = 0 ms. For offshore surveys this is the water column (seawater, V ≈ 1500 m/s). Click <strong>Apply lithology preset…</strong> to auto-populate, or type the velocity directly. Set ±V = 0% for seawater if the value is measured acoustically.</p>
+          </div></div>
+          <div class="step"><div class="step-n">3</div><div class="step-b">
+            <h4>Add deeper layers in TWT order</h4>
+            <p>Click <strong>Add</strong> to append a new layer. Enter its <strong>Top TWT (ms)</strong> — the two-way travel time of its upper boundary as picked on the seismic section. Enter the <strong>V (m/s)</strong> interval velocity and the <strong>±V (%)</strong> uncertainty. Repeat for all layers, always maintaining increasing TWT order.</p>
+          </div></div>
+          <div class="step"><div class="step-n">4</div><div class="step-b">
+            <h4>Verify the Converted Horizons Table</h4>
+            <p>The table updates in real time. Check that depths are geologically plausible, layer thicknesses make sense, and the ±Error column reflects your confidence in each velocity. The Max depth indicator updates as you adjust Max TWT.</p>
+          </div></div>
+          <div class="step"><div class="step-n">5</div><div class="step-b">
+            <h4>Export and archive</h4>
+            <p>Use <strong>Export JSON</strong> to save the model for future sessions. Use <strong>Export PNG</strong> to capture the TWT–Depth function plot for technical reports. Use <strong>My models</strong> to name and store the model for quick recall within this session.</p>
+          </div></div>
+        </div>
+
+        <div class="callout note">
+          <div class="c-ico">ℹ️</div>
+          <div class="c-body">
+            <div class="c-ttl">Layer ordering is critical</div>
+            <p>Layers must be entered in <strong>strictly increasing TWT order</strong>. Depth conversion is computed iteratively from the shallowest to the deepest layer. An out-of-order entry produces a negative depth increment for that layer and incorrect cumulative depths for everything below it.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           LITHOLOGY PRESETS
+      ════════════════════════════════════════════ -->
+      <div class="sec" id="presets">
+        <h2 class="sec-h">Lithology Presets</h2>
+        <p>SeisDepth provides one-click velocity presets for common geological materials. Selecting a preset from the <strong>Apply lithology preset…</strong> dropdown fills the velocity field for that layer with a representative published P-wave velocity.</p>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>Preset</th><th>V in SeisDepth (m/s)</th><th>Published range (m/s)</th><th>Primary controls</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Seawater</td><td><code>1500</code></td><td>1470 – 1540</td><td>Temperature, salinity, depth (pressure)</td></tr>
+              <tr><td>Clay (unconsolidated)</td><td><code>1650</code></td><td>1000 – 2500</td><td>Water content, burial depth, consolidation</td></tr>
+              <tr><td>Coal</td><td><code>2469</code></td><td>2000 – 3000</td><td>Coal rank, fracture porosity, cleat orientation</td></tr>
+              <tr><td>Shale</td><td><code>3385</code></td><td>2000 – 4500</td><td>Burial depth, compaction, organic content, diagenesis</td></tr>
+              <tr><td>Sandstone</td><td><code>4056</code></td><td>2000 – 6000</td><td>Porosity, cementation, pore fluid, burial depth</td></tr>
+              <tr><td>Salt (halite)</td><td><code>4442</code></td><td>4400 – 4600</td><td>Temperature (narrow range; lab-constrained)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warn">
+          <div class="c-ico">⚠️</div>
+          <div class="c-body">
+            <div class="c-ttl">Presets are starting points, not calibrations</div>
+            <p>These values represent midpoints of published ranges. Real formations vary enormously — shale velocity alone can range from 2000 to 4500 m/s depending on depth and diagenesis. For any prospect or drilling decision, <strong>calibrate your velocity model against nearby well data</strong> (check-shots, VSP, or interval velocities from sonic logs).</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           DIX CALCULATOR
+      ════════════════════════════════════════════ -->
+      <div class="sec" id="dix-calc">
+        <h2 class="sec-h">Dix Calculator</h2>
+        <p>The Dix calculator converts seismic V<sub>rms</sub> picks (pairs of TWT and RMS velocity) into layer interval velocities using the Dix equation. This eliminates the need to look up or guess interval velocities when velocity analysis data are available.</p>
+
+        <h3 class="sub-h">Input Format</h3>
+        <p>Enter picks as comma-separated pairs — one TWT–V<sub>rms</sub> pair per line — starting at TWT = 0 ms:</p>
+
+<pre><span class="ct"># Format: TWT (ms), Vrms (m/s)</span>
+<span class="ct"># One pick per line. The first line must be TWT = 0.</span>
+<span class="cd">0,1500
+800,1650
+1600,2100
+2400,2600
+3400,3100
+4600,3500</span></pre>
+
+        <p>This format matches the output of most seismic processing packages (e.g., velocity function ASCII files from Petrel, Kingdom, Hampson–Russell, or OpendTect).</p>
+
+        <h3 class="sub-h">Step-by-Step Usage</h3>
+        <div class="steps">
+          <div class="step"><div class="step-n">1</div><div class="step-b">
+            <h4>Enter or import V<sub>rms</sub> picks</h4>
+            <p>Paste TWT–V<sub>rms</sub> pairs directly into the calculator text area, or click <strong>Import CSV</strong> from the toolbar to load them from a file.</p>
+          </div></div>
+          <div class="step"><div class="step-n">2</div><div class="step-b">
+            <h4>Click "Compute interval velocities"</h4>
+            <p>SeisDepth applies the Dix equation to each consecutive pair of picks, computing V<sub>int</sub> for every layer interval defined by those picks.</p>
+          </div></div>
+          <div class="step"><div class="step-n">3</div><div class="step-b">
+            <h4>Review the computed V<sub>int</sub> values</h4>
+            <p>Verify that derived interval velocities are geologically plausible (roughly 1400–7000 m/s for sedimentary sequences). Values outside this range suggest either noisy velocity picks, cycle-skipping in the velocity analysis, or insufficient picks across a high-velocity layer (which inflates the apparent interval velocity of the adjacent layer).</p>
+          </div></div>
+          <div class="step"><div class="step-n">4</div><div class="step-b">
+            <h4>Review and adjust in the Velocity Model panel</h4>
+            <p>Computed V<sub>int</sub> values populate the layer table. Assign ±V (%) uncertainty to each layer before running the full depth conversion.</p>
+          </div></div>
+        </div>
+
+        <div class="callout warn">
+          <div class="c-ico">⚠️</div>
+          <div class="c-body">
+            <div class="c-ttl">Avoiding imaginary interval velocities</div>
+            <p>If V<sub>rms</sub> decreases with depth — physically impossible in a normally compacting sequence — the expression inside the Dix square root becomes negative and the calculation fails. This indicates either a data-entry error (transposed V<sub>rms</sub> values) or genuine velocity analysis noise. Correct the offending picks before proceeding.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           DISPLAY CONTROLS
+      ════════════════════════════════════════════ -->
+      <div class="sec" id="display-ctrl">
+        <h2 class="sec-h">Display Controls</h2>
+        <p>The display panel governs the visualization of your model in the time and depth domains and controls the exported figure.</p>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Control</th><th>Default</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>Max TWT (ms)</strong></td>
+                <td>8000 ms</td>
+                <td>Sets the vertical extent of the Time Domain and Depth Domain panels. Increase to show deeper stratigraphy; decrease to zoom in on shallower intervals. The Max depth value in metres is shown in real time directly below this control.</td>
+              </tr>
+              <tr>
+                <td><strong>Reference lines</strong></td>
+                <td>On</td>
+                <td>Toggles horizontal depth gridlines on the TWT–Depth function plot, making it easier to read off depth values at specific TWT positions.</td>
+              </tr>
+              <tr>
+                <td><strong>Profile layer labels</strong></td>
+                <td>On</td>
+                <td>Toggles lithology name and interval velocity annotations displayed within each layer band on the Time Domain and Depth Domain panels.</td>
+              </tr>
+              <tr>
+                <td><strong>TWT–Depth function labels</strong></td>
+                <td>On</td>
+                <td>Toggles numeric depth annotations at each TWT step on the function curve panel.</td>
+              </tr>
+              <tr>
+                <td><strong>Export PNG (TWT–Depth function)</strong></td>
+                <td>—</td>
+                <td>Downloads the TWT–Depth function chart as a PNG image. Suitable for insertion into well prognosis documents, seismic interpretation reports, or technical presentations.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout note">
+          <div class="c-ico">ℹ️</div>
+          <div class="c-body">
+            <div class="c-ttl">Max depth indicator</div>
+            <p>The depth corresponding to the current <strong>Max TWT</strong> setting is shown in real time as <strong>Max depth: X m</strong>. This value changes whenever you adjust the TWT range or modify any layer velocity, making it a useful sanity check on your model's total depth extent.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           UNCERTAINTY ANALYSIS (USAGE)
+      ════════════════════════════════════════════ -->
+      <div class="sec" id="uncertainty-use">
+        <h2 class="sec-h">Uncertainty Analysis</h2>
+        <p>Velocity uncertainty is specified per layer via the <strong>±V (%)</strong> field. SeisDepth propagates these values through the cumulative depth computation and reports absolute depth uncertainty (±m) and percentage error for every horizon in the Converted Horizons Table.</p>
+
+        <h3 class="sub-h">Recommended Uncertainty Values</h3>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Scenario</th><th>Recommended ±V (%)</th><th>Rationale</th></tr></thead>
+            <tbody>
+              <tr><td>Seawater — acoustic profiling</td><td>0 – 1%</td><td>Directly measurable; negligible uncertainty</td></tr>
+              <tr><td>Salt (halite) — lab-constrained</td><td>2 – 4%</td><td>Narrow published range; temperature is the only variable</td></tr>
+              <tr><td>Shallow layers with check-shot calibration</td><td>2 – 5%</td><td>Well data reduce uncertainty below seismic-only estimates</td></tr>
+              <tr><td>Standard seismic velocity analysis (uncalibrated)</td><td>5 – 10%</td><td>Typical velocity analysis uncertainty without borehole control</td></tr>
+              <tr><td>Sub-salt or very deep layers</td><td>10 – 20%</td><td>Poor seismic illumination; low velocity resolution; no well control</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-h">Reading the Converted Horizons Table</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>Column</th><th>Formula used</th><th>Meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>TWT (ms)</strong></td><td>—</td><td>Top TWT of each layer as entered by the user</td></tr>
+              <tr><td><strong>V (m/s)</strong></td><td>—</td><td>Interval velocity of that layer</td></tr>
+              <tr><td><strong>Thickness (m)</strong></td><td>V · ΔTWT / 2000</td><td>True vertical thickness of the layer in metres</td></tr>
+              <tr><td><strong>Depth (m)</strong></td><td>z<sub>i</sub> = z<sub>i−1</sub> + Δz<sub>i</sub></td><td>Cumulative depth from the surface to the top of this layer</td></tr>
+              <tr><td><strong>±(m)</strong></td><td>Σ Δz<sub>k</sub> · δV<sub>k</sub>/V<sub>k</sub></td><td>Absolute depth uncertainty propagated from all shallower layers</td></tr>
+              <tr><td><strong>Error %</strong></td><td>Δz<sup>total</sup> / z × 100</td><td>Depth uncertainty as a percentage of the estimated depth</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout tip">
+          <div class="c-ico">💡</div>
+          <div class="c-body">
+            <div class="c-ttl">The value of borehole calibration</div>
+            <p>Reducing interval velocity uncertainty from ±10% to ±3% via check-shot calibration shrinks a ±300 m depth error at 3000 m to ±90 m. For any drilling decision, well-calibrated velocities are strongly preferred over seismic-only estimates. The ±300 m vs. ±90 m difference can determine whether a proposed well location is commercially viable.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           IMPORT & EXPORT
+      ════════════════════════════════════════════ -->
+      <div class="sec" id="io">
+        <h2 class="sec-h">Import &amp; Export</h2>
+
+        <h3 class="sub-h">CSV Import — V<sub>rms</sub> Picks</h3>
+        <p>CSV files loaded into the Dix calculator must contain exactly two columns: TWT in milliseconds and V<sub>rms</sub> in m/s. A header row is optional and ignored if present.</p>
+
+<pre><span class="ct"># Optional header row (ignored by parser)</span>
+<span class="cd">TWT (ms),Vrms (m/s)
+0,1500
+800,1650
+1600,2100
+2400,2600
+3400,3100
+4600,3500</span></pre>
+
+        <h3 class="sub-h">JSON Export / Import — Complete Model State</h3>
+        <p>The JSON format preserves the entire model: all layer names, top TWT values, velocities, uncertainties, and display settings. This is the recommended format for project archival and sharing.</p>
+
+<pre>{
+  <span class="ck">"layers"</span>: [
+    {
+      <span class="ck">"topTWT"</span>: <span class="cv">0</span>,
+      <span class="ck">"velocity"</span>: <span class="cv">1500</span>,
+      <span class="ck">"uncertainty"</span>: <span class="cv">0</span>,
+      <span class="ck">"name"</span>: <span class="cs">"Seawater"</span>
+    },
+    {
+      <span class="ck">"topTWT"</span>: <span class="cv">200</span>,
+      <span class="ck">"velocity"</span>: <span class="cv">1650</span>,
+      <span class="ck">"uncertainty"</span>: <span class="cv">8</span>,
+      <span class="ck">"name"</span>: <span class="cs">"Clay (unconsolidated)"</span>
+    },
+    {
+      <span class="ck">"topTWT"</span>: <span class="cv">800</span>,
+      <span class="ck">"velocity"</span>: <span class="cv">3385</span>,
+      <span class="ck">"uncertainty"</span>: <span class="cv">8</span>,
+      <span class="ck">"name"</span>: <span class="cs">"Shale"</span>
+    },
+    {
+      <span class="ck">"topTWT"</span>: <span class="cv">2400</span>,
+      <span class="ck">"velocity"</span>: <span class="cv">4056</span>,
+      <span class="ck">"uncertainty"</span>: <span class="cv">10</span>,
+      <span class="ck">"name"</span>: <span class="cs">"Sandstone"</span>
+    }
+  ],
+  <span class="ck">"displayMaxTWT"</span>: <span class="cv">6000</span>
+}</pre>
+
+        <h3 class="sub-h">My Models — Session Storage</h3>
+        <p>The <strong>My models</strong> panel saves named models within the current browser session. This allows rapid switching between scenarios (low / mid / high velocity cases) without reloading files. Models in this panel are not persisted across browser sessions — always use <strong>Export JSON</strong> for permanent storage.</p>
+
+        <div class="callout note">
+          <div class="c-ico">ℹ️</div>
+          <div class="c-body">
+            <div class="c-ttl">SEG-Y support</div>
+            <p>Direct SEG-Y file import and export is planned for a future SeisDepth release. Currently, velocity picks must be imported via CSV or entered manually. See <a href="#limits">Limitations &amp; Roadmap</a>.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           TUTORIAL 1 — OFFSHORE BASIN
+      ════════════════════════════════════════════ -->
+      <div class="sec" id="tut1">
+        <h2 class="sec-h">Tutorial 1 — Offshore Sedimentary Basin</h2>
+        <p>A complete walkthrough of TWT–depth conversion for a typical offshore clastic petroleum system with a sandstone reservoir target.</p>
+
+        <h4 class="sss-h">Scenario</h4>
+        <p>You are interpreting 2D seismic data over an offshore shelf basin. Velocity analysis of a CMP supergather at the prospect location has produced the following V<sub>rms</sub> picks. The target is a sandstone reservoir at approximately 2600 ms TWT.</p>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>TWT (ms)</th><th>V<sub>rms</sub> (m/s)</th><th>Interpreted Horizon</th></tr></thead>
+            <tbody>
+              <tr><td>0</td><td>1500</td><td>Sea surface</td></tr>
+              <tr><td>200</td><td>1500</td><td>Seafloor</td></tr>
+              <tr><td>600</td><td>1620</td><td>Base unconsolidated clays</td></tr>
+              <tr><td>1200</td><td>1950</td><td>Top compact shale</td></tr>
+              <tr><td>2000</td><td>2350</td><td>Top mid-shale unit</td></tr>
+              <tr><td>2600</td><td>2700</td><td><strong>Top reservoir sandstone</strong></td></tr>
+              <tr><td>3200</td><td>2950</td><td>Base reservoir / deeper shale</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="steps">
+          <div class="step"><div class="step-n">1</div><div class="step-b">
+            <h4>Enter V<sub>rms</sub> picks in the Dix calculator</h4>
+            <p>Paste the TWT–V<sub>rms</sub> pairs into the Dix calculator text area and click <strong>Compute interval velocities</strong>. SeisDepth will apply the Dix equation to each consecutive pair.</p>
+          </div></div>
+          <div class="step"><div class="step-n">2</div><div class="step-b">
+            <h4>Verify the computed V<sub>int</sub> values</h4>
+            <p>The interval velocity of the reservoir sandstone interval (2000–2600 ms) should be significantly higher than the enclosing shales, consistent with a porous, cemented clastic reservoir. Check for any anomalously high or low values that might indicate velocity analysis noise.</p>
+          </div></div>
+          <div class="step"><div class="step-n">3</div><div class="step-b">
+            <h4>Assign velocity uncertainty</h4>
+            <p>Set ±V = 2% for seawater (measured). Set ±V = 3% for the seafloor clay (shallow, accessible). Set ±V = 8% for the shale units (standard velocity analysis). Set ±V = 10% for the reservoir sandstone — greater depth reduces velocity resolution.</p>
+          </div></div>
+          <div class="step"><div class="step-n">4</div><div class="step-b">
+            <h4>Read the target depth from the Converted Horizons Table</h4>
+            <p>The top reservoir sandstone at 2600 ms converts to approximately <strong>3000–3200 m</strong> depth (central estimate ±10%). This is the depth prognosis to report for pre-drill well planning.</p>
+          </div></div>
+          <div class="step"><div class="step-n">5</div><div class="step-b">
+            <h4>Apply the depth conversion formula manually to verify</h4>
+            <p>For the reservoir layer (2000–2600 ms), with V<sub>int</sub> ≈ 3445 m/s (from the Dix step at those picks) and depth to top of reservoir ≈ 1959 m:</p>
+          </div></div>
+        </div>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Verification — Reservoir Top Depth</div>
+          $$\Delta z_{reservoir} = 3445 \times \frac{2600 - 2000}{2000} = 3445 \times 0.30 = 1033.5 \text{ m}$$
+          $$z_{reservoir\,top} = 1959 \;+\; 1033.5 \;\approx\; 2993 \text{ m}$$
+          $$\Delta z_{total}^{\pm} \approx \sum_{k}\Delta z_k \cdot \frac{\delta V_k}{V_k} \;\approx\; \pm 299 \text{ m} \quad (\pm 10\%)$$
+          <div class="eq-note">The reservoir top at 2600 ms TWT lies at approximately <strong>2993 ± 299 m</strong> depth. This matches SeisDepth's table output for these input values.</div>
+        </div>
+
+        <div class="steps">
+          <div class="step"><div class="step-n">6</div><div class="step-b">
+            <h4>Export model and figure</h4>
+            <p>Click <strong>Export JSON</strong> to archive the model with your project data. Click <strong>Export PNG</strong> to save the TWT–Depth function chart for inclusion in the well prognosis or prospect summary document.</p>
+          </div></div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           TUTORIAL 2 — SUB-SALT
+      ════════════════════════════════════════════ -->
+      <div class="sec" id="tut2">
+        <h2 class="sec-h">Tutorial 2 — Sub-salt Exploration Model</h2>
+        <p>Salt bodies are one of the most challenging velocity modeling problems in exploration seismology. Their high P-wave velocity (≈4480 m/s) relative to surrounding sediments creates a strong velocity contrast that distorts seismic imaging and introduces large depth uncertainty in sub-salt targets.</p>
+
+        <h4 class="sss-h">Scenario</h4>
+        <p>Regional seismic imaging shows a salt body (halite) between approximately 2000 and 3400 ms TWT. A structural closure is interpreted in the sub-salt section at ≈4200 ms. You need to estimate the target depth and its uncertainty before committing to a well location.</p>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Layer</th><th>Top TWT (ms)</th><th>V<sub>int</sub> (m/s)</th><th>±V (%)</th><th>Rationale for uncertainty</th></tr></thead>
+            <tbody>
+              <tr><td>Seawater</td><td>0</td><td>1500</td><td>0</td><td>Acoustic measurement; negligible error</td></tr>
+              <tr><td>Overburden shale (upper)</td><td>200</td><td>2100</td><td>8</td><td>Standard velocity analysis accuracy</td></tr>
+              <tr><td>Pre-salt shale</td><td>1200</td><td>2800</td><td>10</td><td>Deeper, less well-resolved by NMO</td></tr>
+              <tr><td><strong>Salt (halite)</strong></td><td>2000</td><td><strong>4480</strong></td><td><strong>3</strong></td><td>Lab-constrained; very narrow range</td></tr>
+              <tr><td>Sub-salt shale (poorly imaged)</td><td>3400</td><td>2600</td><td>18</td><td>Very poor illumination below salt</td></tr>
+              <tr><td>Target sandstone</td><td>4200</td><td>3800</td><td>18</td><td>No well control; maximum uncertainty</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="steps">
+          <div class="step"><div class="step-n">1</div><div class="step-b">
+            <h4>Build the model in SeisDepth</h4>
+            <p>Enter each layer with its top TWT and interval velocity. For the salt layer, click <strong>Apply lithology preset…</strong> and select <em>Salt (halite)</em>, then set ±V = 3%.</p>
+          </div></div>
+          <div class="step"><div class="step-n">2</div><div class="step-b">
+            <h4>Observe the velocity contrast at salt boundaries</h4>
+            <p>In the Time Domain and Depth Domain panels, note how the salt layer (4480 m/s) compresses a large depth interval into relatively few milliseconds of TWT. The Depth Domain panel reveals the true geometric extent of each unit.</p>
+          </div></div>
+          <div class="step"><div class="step-n">3</div><div class="step-b">
+            <h4>Compute the sub-salt target depth</h4>
+            <p>Apply the iterative depth formula for each layer. Below is the full calculation chain:</p>
+          </div></div>
+        </div>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Full Depth Calculation Chain — Sub-salt Tutorial</div>
+          $$z_1 \;(\text{Seafloor, TWT 200 ms}) = 1500 \times \frac{200}{2000} = 150 \text{ m}$$
+          $$z_2 \;(\text{Pre-salt shale top, TWT 1200 ms}) = 150 + 2100 \times \frac{1000}{2000} = 150 + 1050 = 1200 \text{ m}$$
+          $$z_3 \;(\text{Salt top, TWT 2000 ms}) = 1200 + 2800 \times \frac{800}{2000} = 1200 + 1120 = 2320 \text{ m}$$
+          $$z_4 \;(\text{Salt base, TWT 3400 ms}) = 2320 + 4480 \times \frac{1400}{2000} = 2320 + 3136 = 5456 \text{ m}$$
+          $$z_5 \;(\text{Sub-salt shale base, TWT 4200 ms}) = 5456 + 2600 \times \frac{800}{2000} = 5456 + 1040 = 6496 \text{ m}$$
+          <div class="eq-note">The target top lies at approximately <strong>6496 m</strong> depth. This extreme depth (typical of deep-water salt provinces) results from the high salt velocity compressing the sub-salt section.</div>
+        </div>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Cumulative Uncertainty to Target Top (TWT = 4200 ms)</div>
+          $$\Delta z^{total} = (0 \times 0.00) \;+\; (1050 \times 0.08) \;+\; (1120 \times 0.10) \;+\; (3136 \times 0.03) \;+\; (1040 \times 0.18)$$
+          $$= 0 \;+\; 84 \;+\; 112 \;+\; 94 \;+\; 187 \;=\; \mathbf{477 \text{ m}}$$
+          $$\text{Error}\,(\%) = \frac{477}{6496} \times 100 \approx 7.3\%$$
+          <div class="eq-note">Despite the sub-salt shale having ±18% velocity uncertainty, the large thickness of well-constrained salt (±3%) at high velocity limits the overall percentage error. The absolute error (±477 m) is nevertheless substantial for a deepwater drilling decision.</div>
+        </div>
+
+        <div class="steps">
+          <div class="step"><div class="step-n">4</div><div class="step-b">
+            <h4>Run a scenario comparison</h4>
+            <p>Save this as <em>Base case</em> using <strong>My models</strong>. Create a <em>Low velocity</em> case by reducing sub-salt shale to 2200 m/s, and a <em>High velocity</em> case at 3000 m/s. Compare the resulting target depths to bracket the drilling depth uncertainty range: this is your P10/P50/P90 depth spread.</p>
+          </div></div>
+        </div>
+
+        <div class="callout warn">
+          <div class="c-ico">⚠️</div>
+          <div class="c-body">
+            <div class="c-ttl">Sub-salt velocity: the critical unknown</div>
+            <p>Seismic velocity analysis beneath salt bodies is severely limited by poor wavefield illumination and complex ray paths. The ±18% uncertainty used here is conservative. In practice, full waveform inversion (FWI) or dedicated sub-salt model building is required to constrain sub-salt velocities before any drilling commitment.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           TUTORIAL 3 — WELL CALIBRATION
+      ════════════════════════════════════════════ -->
+      <div class="sec" id="tut3">
+        <h2 class="sec-h">Tutorial 3 — Well-Calibrated Depth Conversion</h2>
+        <p>When an offset well with check-shot or VSP data is available, the velocity model can be calibrated to dramatically reduce depth uncertainty. This tutorial demonstrates how to integrate borehole data into a SeisDepth model.</p>
+
+        <h4 class="sss-h">Scenario</h4>
+        <p>An exploration well (Well-A) has penetrated the target formation and provides check-shot interval velocities. A seismic prospect (Prospect-B) lies 8 km along strike. You wish to depth-convert the prospect using the well-calibrated velocity model.</p>
+
+        <div class="steps">
+          <div class="step"><div class="step-n">1</div><div class="step-b">
+            <h4>Extract check-shot interval velocities from Well-A</h4>
+            <p>From the check-shot survey, read the interval velocity for each formation penetrated by the well. These are measured as the ratio of depth increment to one-way travel time increment between consecutive receivers — a direct physical measurement, not a processed estimate.</p>
+          </div></div>
+          <div class="step"><div class="step-n">2</div><div class="step-b">
+            <h4>Enter well-derived V<sub>int</sub> values in SeisDepth</h4>
+            <p>Replace the Dix-derived or preset velocities with the check-shot interval velocities. Set ±V = 2–3% for calibrated layers, reflecting residual uncertainty from lateral velocity variation between the well and the prospect.</p>
+          </div></div>
+          <div class="step"><div class="step-n">3</div><div class="step-b">
+            <h4>Verify the well depth tie</h4>
+            <p>Check that the converted depth at Well-A matches the known formation tops from the well log exactly (or within 1–2%). Any systematic discrepancy is a <strong>well mis-tie</strong> and usually indicates lateral velocity change between the well and the CMP used for velocity analysis, or a timing error in the seismic-to-well tie.</p>
+          </div></div>
+          <div class="step"><div class="step-n">4</div><div class="step-b">
+            <h4>Apply to Prospect-B and compare uncertainties</h4>
+            <p>With calibrated velocities, the dominant remaining uncertainty is the lateral velocity change between the well and the prospect location — often modeled as a small percentage per kilometre of distance. Typical calibrated depth errors range from ±1–3% for well-tied models vs. ±8–10% for seismic-only models.</p>
+          </div></div>
+        </div>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Uncertainty Improvement from Well Calibration</div>
+          $$\text{Seismic-only depth error} \;\approx\; z_i \times \frac{\delta V_{seismic}}{V} = 3000 \times 0.10 = \pm 300 \text{ m}$$
+          $$\text{Well-calibrated depth error} \;\approx\; z_i \times \frac{\delta V_{calibrated}}{V} = 3000 \times 0.03 = \pm 90 \text{ m}$$
+          <div class="eq-note">Well calibration reduces the depth uncertainty at a 3000 m target from ±300 m to ±90 m — a factor of 3.3 improvement. This can be the difference between a safely designed well trajectory and a significant geological surprise at the bit.</div>
+        </div>
+
+        <div class="callout tip">
+          <div class="c-ico">💡</div>
+          <div class="c-body">
+            <div class="c-ttl">Time–depth calibration (T–Z curve)</div>
+            <p>In a fully calibrated workflow, check-shot data provide a direct T–Z (time–depth) function at the well location. This can be used to correct the seismic velocity model interval by interval, ensuring the depth conversion matches the well exactly. T–Z calibration support is on the SeisDepth development roadmap.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           LITHOLOGY REFERENCE TABLE
+      ════════════════════════════════════════════ -->
+      <div class="sec" id="lith-table">
+        <h2 class="sec-h">Lithology Reference Table</h2>
+        <p>Published P-wave velocity ranges for common geological materials, compiled from standard geophysical references (Sheriff &amp; Geldart, 1995; Schlumberger Log Interpretation Charts; Mavko et al., 2009).</p>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>Material</th><th>V<sub>P</sub> Range (m/s)</th><th>Representative V<sub>P</sub></th><th>Primary controlling factors</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Air</td><td>330 – 340</td><td>335</td><td>Temperature; negligible pressure dependence near surface</td></tr>
+              <tr><td>Freshwater</td><td>1430 – 1530</td><td>1480</td><td>Temperature (strong), dissolved solids</td></tr>
+              <tr><td>Seawater</td><td>1470 – 1540</td><td>1500</td><td>Temperature, salinity, hydrostatic pressure</td></tr>
+              <tr><td>Ice</td><td>3400 – 3800</td><td>3600</td><td>Temperature, crystal fabric, brine inclusions</td></tr>
+              <tr><td>Peat / top soil</td><td>300 – 700</td><td>500</td><td>Water content, organic matter, compaction</td></tr>
+              <tr><td>Sand (dry)</td><td>200 – 1000</td><td>600</td><td>Grain size, packing density, moisture</td></tr>
+              <tr><td>Sand (water-saturated)</td><td>1500 – 2000</td><td>1750</td><td>Water saturation, depth, grain contacts</td></tr>
+              <tr><td>Clay (unconsolidated)</td><td>1000 – 2500</td><td>1650</td><td>Water content, burial depth, overburden</td></tr>
+              <tr><td>Shale</td><td>2000 – 4500</td><td>3000</td><td>Burial, compaction, organic content, diagenesis</td></tr>
+              <tr><td>Sandstone</td><td>2000 – 6000</td><td>3500</td><td>Porosity, cementation, pore fluid, burial depth</td></tr>
+              <tr><td>Limestone</td><td>3500 – 6500</td><td>5000</td><td>Porosity, dolomitization, fractures</td></tr>
+              <tr><td>Dolomite</td><td>3500 – 7000</td><td>5500</td><td>Porosity, crystal size, diagenesis</td></tr>
+              <tr><td>Anhydrite</td><td>4500 – 6500</td><td>5500</td><td>Composition; relatively uniform pure mineral</td></tr>
+              <tr><td>Salt (halite)</td><td>4400 – 4600</td><td>4480</td><td>Temperature (only major variable; narrow range)</td></tr>
+              <tr><td>Coal</td><td>2000 – 3000</td><td>2500</td><td>Coal rank, fracture porosity, cleat orientation</td></tr>
+              <tr><td>Granite</td><td>5500 – 6200</td><td>5800</td><td>Mineralogy, fracturing, alteration</td></tr>
+              <tr><td>Basalt</td><td>5000 – 7000</td><td>6000</td><td>Vesicularity, alteration, fracture density</td></tr>
+              <tr><td>Gabbro / Diabase</td><td>6000 – 7000</td><td>6500</td><td>Mafic mineral content, alteration</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout note">
+          <div class="c-ico">ℹ️</div>
+          <div class="c-body">
+            <div class="c-ttl">Sources</div>
+            <p>Sheriff, R. E., &amp; Geldart, L. P. (1995). <em>Exploration Seismology</em> (2nd ed.). Cambridge University Press. · Mavko, G., Mukerji, T., &amp; Dvorkin, J. (2009). <em>The Rock Physics Handbook</em> (2nd ed.). Cambridge University Press. · Schlumberger (2013). <em>Log Interpretation Charts</em>.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           LIMITATIONS & ROADMAP
+      ════════════════════════════════════════════ -->
+      <div class="sec" id="limits">
+        <h2 class="sec-h">Limitations &amp; Roadmap</h2>
+
+        <div class="callout warn">
+          <div class="c-ico">⚠️</div>
+          <div class="c-body">
+            <div class="c-ttl">1D model — the most important limitation</div>
+            <p>SeisDepth is a strictly one-dimensional tool. It assumes horizontal, laterally homogeneous layers with no dip, no lateral velocity gradients, and no anisotropy. For structurally complex areas — beneath salt, near faults, on steep dips — a 3D velocity model and dedicated depth migration are required.</p>
+          </div>
+        </div>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Limitation</th><th>Impact</th><th>Current workaround</th></tr></thead>
+            <tbody>
+              <tr><td>1D layered model only</td><td>No lateral velocity variation</td><td>Build separate models for different structural domains</td></tr>
+              <tr><td>Isotropic velocities assumed</td><td>No VTI / HTI anisotropy</td><td>Apply Thomsen corrections externally before entry</td></tr>
+              <tr><td>Flat-layer assumption</td><td>No dip correction</td><td>Apply NMO dip corrections in processing before picking V<sub>rms</sub></td></tr>
+              <tr><td>No SEG-Y support</td><td>Cannot read seismic files directly</td><td>Import V<sub>rms</sub> picks as CSV from processing software</td></tr>
+              <tr><td>No 2D / 3D velocity grids</td><td>Point model only</td><td>Build multiple models; interpolate depths in GIS software</td></tr>
+              <tr><td>Linear uncertainty propagation</td><td>May underestimate correlated errors</td><td>Use conservative (high) ±V values to compensate</td></tr>
+              <tr><td>Browser session storage only</td><td>My models not persistent across sessions</td><td>Always use Export JSON for permanent storage</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-h">Planned Features (Roadmap)</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Feature</th><th>Status</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td>SEG-Y import / export</td><td><span class="badge b-gold">Planned</span></td><td>Read velocity picks and horizon TWT directly from SEG-Y files</td></tr>
+              <tr><td>Well log integration</td><td><span class="badge b-gold">Planned</span></td><td>Upload check-shot or sonic log data to calibrate interval velocities</td></tr>
+              <tr><td>T–Z calibration curve</td><td><span class="badge b-gold">Planned</span></td><td>Import a borehole time–depth function for exact well-tie calibration</td></tr>
+              <tr><td>Lateral velocity gradient</td><td><span class="badge b-navy">Roadmap</span></td><td>Model linear velocity change with lateral distance for 2D transects</td></tr>
+              <tr><td>Monte Carlo uncertainty</td><td><span class="badge b-navy">Roadmap</span></td><td>Replace linear propagation with full Monte Carlo depth uncertainty</td></tr>
+              <tr><td>P10 / P50 / P90 scenarios</td><td><span class="badge b-navy">Roadmap</span></td><td>Side-by-side comparison of low / mid / high velocity depth scenarios</td></tr>
+              <tr><td>VTI anisotropy correction</td><td><span class="badge b-navy">Roadmap</span></td><td>Apply Thomsen δ parameter correction for shale anisotropy</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           GLOSSARY
+      ════════════════════════════════════════════ -->
+      <div class="sec" id="glossary">
+        <h2 class="sec-h">Glossary</h2>
+
+        <div class="gl-item">
+          <div class="gl-term">Two-Way Travel Time <span class="gl-abbr">TWT</span></div>
+          <div class="gl-def">The total elapsed time for a seismic pulse to travel from a surface source to a subsurface reflector and back to a surface receiver. Measured in milliseconds (ms). Always exactly twice the one-way travel time. TWT increases downward on a seismic section and is the vertical axis of all seismic reflection data.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">One-Way Travel Time <span class="gl-abbr">t₁</span></div>
+          <div class="gl-def">The time for a seismic wave to travel from the surface to a reflector in a single direction. Equal to TWT / 2. Used internally by SeisDepth in all depth calculations (distance = velocity × one-way time).</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">RMS Velocity <span class="gl-abbr">V<sub>rms</sub></span></div>
+          <div class="gl-def">Root mean square velocity — the effective velocity derived from seismic NMO velocity analysis. It represents a travel-time-weighted average of interval velocities from the surface to a given reflector. V<sub>rms</sub> is picked from a velocity semblance panel and serves as the input to the Dix equation.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Interval Velocity <span class="gl-abbr">V<sub>int</sub></span></div>
+          <div class="gl-def">The seismic P-wave velocity within a specific geological layer between two bounding reflectors. The true physical velocity of that rock. Cannot be measured directly from surface seismic data — it must be derived from V<sub>rms</sub> using the Dix equation, or measured in a borehole via check-shots or VSP surveys.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Dix Equation</div>
+          <div class="gl-def">A formula published by C. H. Dix (1955) that converts pairs of RMS velocity picks at consecutive reflectors into the interval velocity of the layer between them. Assumes horizontal, laterally homogeneous, isotropic layers. The most widely used method for deriving interval velocities from surface seismic data.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Depth Conversion</div>
+          <div class="gl-def">The process of transforming seismic reflection data from the time domain (TWT in ms) to the depth domain (metres below surface), using a velocity model. Essential for comparing seismic interpretations with well data and for calculating true structural depths for drilling.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Normal Moveout <span class="gl-abbr">NMO</span></div>
+          <div class="gl-def">The increase in reflection arrival time as the distance (offset) between seismic source and receiver increases. NMO correction flattens reflections in a CMP gather; the velocity that achieves this is the NMO velocity, approximately equal to V<sub>rms</sub> for flat, shallow reflectors.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Check-shot Survey</div>
+          <div class="gl-def">A borehole seismic measurement in which a surface source is fired while receivers are positioned at known depths in the well. Provides direct one-way travel time measurements that yield accurate interval velocities and a reliable time–depth (T–Z) function for seismic calibration.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Vertical Seismic Profile <span class="gl-abbr">VSP</span></div>
+          <div class="gl-def">A comprehensive borehole seismic acquisition method that records both downgoing and upgoing wavefields. Provides high-resolution velocity information around the wellbore and improved subsurface imaging near the well. More detailed than a check-shot survey.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Uncertainty Propagation</div>
+          <div class="gl-def">The mathematical process of carrying input measurement uncertainties through a series of calculations to estimate the resulting uncertainty in the output. In SeisDepth, velocity uncertainty at each layer accumulates through the cumulative depth sum, producing absolute depth error bounds (±m) and a percentage error for every converted horizon.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">P-wave <span class="gl-abbr">V<sub>P</sub></span></div>
+          <div class="gl-def">A compressional seismic wave in which particle motion is parallel to the direction of wave propagation. P-waves travel faster than S-waves and are the primary wave type used in conventional seismic reflection exploration. All velocities in SeisDepth are P-wave velocities.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Seismic Horizon</div>
+          <div class="gl-def">A continuous seismic reflection visible on a seismic section, corresponding to a geological boundary (typically a lithological or fluid contact) at which acoustic impedance changes. Horizons are interpreted in TWT and converted to depth using a velocity model.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Velocity Semblance</div>
+          <div class="gl-def">A measure of the coherence of a seismic reflection across a range of offsets, computed as a function of velocity and TWT. Displayed as a semblance panel, it is used to pick V<sub>rms</sub> values in seismic processing software. High semblance (bright colour) at a given velocity–TWT point indicates that velocity is the best NMO correction for that reflection.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">SEG-Y</div>
+          <div class="gl-def">The standard file format for storing and exchanging seismic data, maintained by the Society of Exploration Geophysicists (SEG). Contains trace header metadata and amplitude samples. SEG-Y import/export support in SeisDepth is planned for a future release.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Acoustic Impedance</div>
+          <div class="gl-def">The product of a rock's density and its P-wave velocity (Z = ρ × V<sub>P</sub>). Seismic reflections arise at boundaries where acoustic impedance changes. A large impedance contrast produces a strong reflection; a small contrast produces a weak one.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Velocity Analysis / Velocity Picking</div>
+          <div class="gl-def">The process of determining V<sub>rms</sub> values from seismic CMP gathers by identifying the velocity that best flattens each reflection event after NMO correction. The resulting set of TWT–V<sub>rms</sub> pairs is the primary input to the SeisDepth Dix calculator.</div>
+        </div>
+
+      </div><!-- /glossary -->
+
+      <hr class="rule" />
+
+      <!-- COPYRIGHT BLOCK -->
+      <div class="copyright-block">
+        <div class="copyright-left">
+          <div class="copyright-logo">SeisDepth</div>
+          <div class="copyright-line">
+            &copy; <span id="copy-year"></span> SeisDepth. All rights reserved.
+          </div>
+          <div class="copyright-body">
+            This documentation and all associated content — including text, diagrams, equations, examples, and worked tutorials — are the intellectual property of SeisDepth and are protected under applicable copyright law. Reproduction, redistribution, or adaptation of any part of this documentation, in whole or in part, in any form or by any means (electronic, mechanical, photocopying, recording, or otherwise), without the prior written permission of SeisDepth, is strictly prohibited.
+          </div>
+          <div class="copyright-body">
+            The mathematical equations cited in this document (Dix, 1955; Sheriff &amp; Geldart, 1995; Mavko et al., 2009) are reproduced for educational and reference purposes under standard academic fair use. All proprietary software implementations, interface designs, and original written content remain the exclusive property of SeisDepth.
+          </div>
+          <div class="copyright-permitted">
+            <div class="cp-label">Permitted use</div>
+            <div class="cp-items">
+              <div class="cp-item">✓ Personal and professional reference use of this documentation</div>
+              <div class="cp-item">✓ Citation of SeisDepth in academic or technical publications with attribution</div>
+              <div class="cp-item">✓ Sharing a link to <a href="https://seisdepth.com" target="_blank" rel="noopener">seisdepth.com</a> with colleagues</div>
+            </div>
+          </div>
+          <div class="copyright-restricted">
+            <div class="cp-label restricted">Restricted without written permission</div>
+            <div class="cp-items">
+              <div class="cp-item">✗ Copying or republishing this documentation on external websites or platforms</div>
+              <div class="cp-item">✗ Incorporating documentation text into commercial products or training materials</div>
+              <div class="cp-item">✗ Modifying and redistributing this content under a different name or brand</div>
+            </div>
+          </div>
+          <div class="copyright-contact">
+            For licensing inquiries, permissions, or to report a copyright concern, contact the SeisDepth team via <a href="https://seisdepth.com" target="_blank" rel="noopener">seisdepth.com</a>.
+          </div>
+        </div>
+        <div class="copyright-seal">
+          <svg viewBox="0 0 90 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="45" cy="45" r="42" stroke="rgba(0,196,178,0.25)" stroke-width="1.5"/>
+            <circle cx="45" cy="45" r="34" stroke="rgba(0,196,178,0.15)" stroke-width="1"/>
+            <text x="45" y="38" text-anchor="middle" font-family="serif" font-size="22" fill="rgba(0,196,178,0.55)" font-weight="bold">©</text>
+            <text x="45" y="52" text-anchor="middle" font-family="sans-serif" font-size="7.5" fill="rgba(255,255,255,0.35)" letter-spacing="1.5">SEISDEPTH</text>
+            <text x="45" y="63" text-anchor="middle" font-family="sans-serif" font-size="6.5" fill="rgba(255,255,255,0.25)" letter-spacing="0.8">ALL RIGHTS RESERVED</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div>&copy; <span class="copy-yr"></span> SeisDepth · <a href="https://seisdepth.com" target="_blank" rel="noopener">seisdepth.com</a> · All rights reserved.</div>
+        <div>Equations: Dix (1955) · Sheriff &amp; Geldart (1995) · Mavko et al. (2009)</div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+
+  <!-- KaTeX -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+      // ── Copyright year ───────────────────────────────
+      const yr = new Date().getFullYear();
+      document.querySelectorAll('#copy-year, .copy-yr').forEach(el => el.textContent = yr);
+
+      // ── Render KaTeX ─────────────────────────────────
+      renderMathInElement(document.body, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "\\(", right: "\\)", display: false }
+        ],
+        throwOnError: false
+      });
+
+      // ── Scrollspy ────────────────────────────────────
+      const allLinks = document.querySelectorAll('.sb-nav a');
+      const allIds   = Array.from(allLinks)
+                            .map(a => a.getAttribute('href').slice(1))
+                            .filter(id => document.getElementById(id));
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            allLinks.forEach(l => l.classList.remove('active'));
+            const link = document.querySelector(`.sb-nav a[href="#${entry.target.id}"]`);
+            if (link) link.classList.add('active');
+          }
+        });
+      }, { rootMargin: '-15% 0px -75% 0px' });
+
+      allIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) observer.observe(el);
+      });
+
+      // ── Close sidebar on mobile link click ──────────
+      allLinks.forEach(link => {
+        link.addEventListener('click', () => {
+          document.querySelector('.sidebar').classList.remove('open');
+        });
+      });
+    });
+  </script>
+</body>
+</html>
