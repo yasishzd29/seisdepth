@@ -15,6 +15,7 @@ import { Trash2, Plus, Download, Upload, Waves } from "lucide-react";
 import { toast } from "sonner";
 import { AuthHeaderButton } from "@/components/AuthHeaderButton";
 import { SavedModels } from "@/components/SavedModels";
+import { ContactDialog } from "@/components/ContactDialog";
 import { LITHOLOGY_PRESETS, type LithologyPreset } from "@/lib/lithology";
 import {
   type Layer, convertLayers, buildTwtDepthCurve,
@@ -248,9 +249,7 @@ function Index() {
             <Button variant="outline" size="sm" asChild>
               <a href="/documentation.html" target="_blank" rel="noopener noreferrer">Docs</a>
             </Button>
-            <Button variant="outline" size="sm" asChild>
-              <a href="mailto:support@seisdepth.com?subject=SeisDepth%20Inquiry">Contact us</a>
-            </Button>
+            <ContactDialog />
             <SavedModels layers={layers} onLoad={(ls) => setLayers(ls.map((l) => ({ ...l, id: uid() })))} />
             <AuthHeaderButton />
           </div>
