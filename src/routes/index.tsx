@@ -245,6 +245,12 @@ function Index() {
               <Upload className="size-4" /> Import CSV
             </Button>
             <Button variant="outline" size="sm" onClick={exportCsv}><Download className="size-4" /> CSV</Button>
+            <Button variant="outline" size="sm" asChild>
+              <a href="/documentation.html" target="_blank" rel="noopener noreferrer">Docs</a>
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <a href="mailto:support@seisdepth.com?subject=SeisDepth%20Inquiry">Contact us</a>
+            </Button>
             <SavedModels layers={layers} onLoad={(ls) => setLayers(ls.map((l) => ({ ...l, id: uid() })))} />
             <AuthHeaderButton />
           </div>
