@@ -15,6 +15,7 @@ import { Trash2, Plus, Download, Upload, Waves } from "lucide-react";
 import { toast } from "sonner";
 import { AuthHeaderButton } from "@/components/AuthHeaderButton";
 import { SavedModels } from "@/components/SavedModels";
+import { ContactDialog } from "@/components/ContactDialog";
 import { LITHOLOGY_PRESETS, type LithologyPreset } from "@/lib/lithology";
 import {
   type Layer, convertLayers, buildTwtDepthCurve,
