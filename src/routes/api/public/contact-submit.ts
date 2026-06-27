@@ -23,14 +23,14 @@ function generateToken(): string {
   return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-async function getAdminEmail(supabase: ReturnType<typeof createClient>): Promise<string | null> {
+async function getAdminEmail(supabase: any): Promise<string | null> {
   const { data: roles } = await supabase
     .from('user_roles')
     .select('user_id')
     .eq('role', 'admin')
     .order('created_at', { ascending: true })
     .limit(1)
-  const adminId = roles?.[0]?.user_id as string | undefined
+  const adminId = (roles?.[0] as { user_id?: string } | undefined)?.user_id
   if (!adminId) return null
   const { data: userRes, error } = await supabase.auth.admin.getUserById(adminId)
   if (error) return null
