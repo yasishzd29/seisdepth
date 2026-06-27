@@ -36,21 +36,30 @@ export function ContactDialog() {
     }
     setSubmitting(true);
     const { data: userData } = await supabase.auth.getUser();
-    const { error } = await supabase.from("contact_messages").insert({
-      name: parsed.data.name,
-      email: parsed.data.email,
-      subject: parsed.data.subject || null,
-      message: parsed.data.message,
-      user_id: userData.user?.id ?? null,
-    });
-    setSubmitting(false);
-    if (error) {
-      toast.error("Failed to send: " + error.message);
-      return;
+    try {
+      const res = await fetch("/api/public/contact-submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: parsed.data.name,
+          email: parsed.data.email,
+          subject: parsed.data.subject || null,
+          message: parsed.data.message,
+          user_id: userData.user?.id ?? null,
+        }),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        throw new Error(j.error || `Failed (${res.status})`);
+      }
+      toast.success("Message sent. We'll get back to you soon.");
+      setForm({ name: "", email: "", subject: "", message: "" });
+      setOpen(false);
+    } catch (e: any) {
+      toast.error("Failed to send: " + (e?.message ?? "unknown error"));
+    } finally {
+      setSubmitting(false);
     }
-    toast.success("Message sent. We'll get back to you soon.");
-    setForm({ name: "", email: "", subject: "", message: "" });
-    setOpen(false);
   };
 
   return (
