@@ -10,7 +10,13 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_authenticated/profile")({
-  head: () => ({ meta: [{ title: "Profile — SeisDepth" }] }),
+  head: () => ({
+    meta: [
+      { title: "Profile — SeisDepth" },
+      { name: "description", content: "Manage your SeisDepth profile, display name, affiliation, and avatar." },
+    ],
+    links: [{ rel: "canonical", href: "/profile" }],
+  }),
   component: ProfilePage,
 });
 

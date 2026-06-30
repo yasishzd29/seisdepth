@@ -128,5 +128,12 @@ function MessagesPage() {
 }
 
 export const Route = createFileRoute("/_authenticated/messages")({
+  head: () => ({
+    meta: [
+      { title: "Contact Inbox — SeisDepth" },
+      { name: "description", content: "Review and reply to contact form submissions sent through SeisDepth." },
+    ],
+    links: [{ rel: "canonical", href: "/messages" }],
+  }),
   component: MessagesPage,
 });
