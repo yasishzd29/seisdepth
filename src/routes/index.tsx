@@ -40,6 +40,7 @@ export const Route = createFileRoute("/")({
           "Convert seismic two-way time to depth using layered interval velocities, Dix RMS, and well calibration.",
       },
     ],
+    links: [{ rel: "canonical", href: "/" }],
   }),
   component: Index,
 });
