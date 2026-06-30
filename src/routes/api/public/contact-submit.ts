@@ -14,7 +14,6 @@ const schema = z.object({
   email: z.string().trim().email().max(320),
   subject: z.string().trim().max(200).optional().nullable(),
   message: z.string().trim().min(1).max(10000),
-  user_id: z.string().uuid().optional().nullable(),
 })
 
 function generateToken(): string {
@@ -61,13 +60,24 @@ export const Route = createFileRoute('/api/public/contact-submit')({
 
         const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
+        // Derive user_id from auth token server-side — never trust client input.
+        let userId: string | null = null
+        const authHeader = request.headers.get('Authorization')
+        if (authHeader?.startsWith('Bearer ')) {
+          const token = authHeader.slice('Bearer '.length).trim()
+          if (token) {
+            const { data: userData } = await supabase.auth.getUser(token)
+            userId = userData.user?.id ?? null
+          }
+        }
+
         // 1. Insert the contact message
         const { error: insertError } = await supabase.from('contact_messages').insert({
           name: input.name,
           email: input.email,
           subject: input.subject || null,
           message: input.message,
-          user_id: input.user_id ?? null,
+          user_id: userId,
         })
         if (insertError) {
           console.error('Failed to insert contact message', insertError)
