@@ -1,0 +1,14 @@
+# SeisDepth
+
+> Layered velocity-model TWT-to-depth conversion for seismic profiles. Convert two-way travel time to subsurface depth using the Dix RMS interval-velocity equation, calibrate with well data, and export publication-ready charts.
+
+## Pages
+
+- [/](/): Main TWT-to-Depth converter. Build layered velocity models from RMS velocity picks, compute interval velocities with the Dix equation, and generate TWT–Depth curves with exportable high-resolution charts.
+- [/documentation.html](/documentation.html): Complete user documentation covering velocity theory (Dix equation, interval velocity), layer construction, well calibration, uncertainty analysis, and step-by-step workflow guides.
+
+## Optional
+
+- [/auth](/auth): Authentication page for user sign-in and registration.
+- [/profile](/profile): User profile and account settings (requires sign-in).
+- [/messages](/messages): Admin inbox for contact form submissions (requires admin role).
