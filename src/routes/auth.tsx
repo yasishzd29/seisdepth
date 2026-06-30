@@ -16,6 +16,7 @@ export const Route = createFileRoute("/auth")({
       { title: "Sign in — SeisDepth" },
       { name: "description", content: "Sign in or create your SeisDepth account to save velocity models and projects." },
     ],
+    links: [{ rel: "canonical", href: "/auth" }],
   }),
   component: AuthPage,
 });
