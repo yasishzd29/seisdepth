@@ -40,7 +40,6 @@ export const Route = createFileRoute("/")({
           "Convert seismic two-way time to depth using layered interval velocities, Dix RMS, and well calibration.",
       },
     ],
-    links: [{ rel: "canonical", href: "/" }],
   }),
   component: Index,
 });
@@ -95,7 +94,7 @@ const DEFAULT_LAYERS: Layer[] = [
 
 function Index() {
   const [layers, setLayers] = useState<Layer[]>(buildDixLayers(DEFAULT_RMS_TEXT));
-  const [maxTwt, setMaxTwt] = useState(4000);
+  const [maxTwt, setMaxTwt] = useState(5000);
   const [rmsText, setRmsText] = useState(DEFAULT_RMS_TEXT);
   const [showProfileLabels, setShowProfileLabels] = useState(true);
   const [showReferenceLines, setShowReferenceLines] = useState(true);
@@ -340,7 +339,7 @@ function Index() {
                   min={500}
                   max={12000}
                   step={100}
-                  onChange={(e) => setMaxTwt(Math.max(500, Math.min(12000, Number(e.target.value) || 4000)))}
+                  onChange={(e) => setMaxTwt(Math.max(500, Math.min(12000, Number(e.target.value) || 5000)))}
                 />
               </div>
               <p className="text-xs text-muted-foreground">
