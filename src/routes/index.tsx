@@ -1,13 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, useRef } from "react";
-import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer,
-} from "recharts";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  SelectGroup,
+  SelectLabel,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -17,18 +23,22 @@ import { AuthHeaderButton } from "@/components/AuthHeaderButton";
 import { SavedModels } from "@/components/SavedModels";
 import { ContactDialog } from "@/components/ContactDialog";
 import { LITHOLOGY_PRESETS, type LithologyPreset } from "@/lib/lithology";
-import {
-  type Layer, convertLayers, buildTwtDepthCurve,
-  dixIntervalVelocities, type RmsPick,
-} from "@/lib/twt-depth";
+import { type Layer, convertLayers, buildTwtDepthCurve, dixIntervalVelocities, type RmsPick } from "@/lib/twt-depth";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "SeisDepth — TWT to Depth Conversion for Seismic Profiles" },
-      { name: "description", content: "Layered velocity model TWT–depth conversion with the Dix RMS velocity equation." },
+      {
+        name: "description",
+        content: "Layered velocity model TWT–depth conversion with the Dix RMS velocity equation.",
+      },
       { property: "og:title", content: "SeisDepth — TWT to Depth Conversion" },
-      { property: "og:description", content: "Convert seismic two-way time to depth using layered interval velocities, Dix RMS, and well calibration." },
+      {
+        property: "og:description",
+        content:
+          "Convert seismic two-way time to depth using layered interval velocities, Dix RMS, and well calibration.",
+      },
     ],
   }),
   component: Index,
@@ -39,7 +49,11 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 const DEFAULT_RMS_TEXT = "0,1500\n800,1650\n1600,2100\n2400,2600\n3400,3100\n4600,3500";
 
 const parseTwoCol = (txt: string) =>
-  txt.trim().split(/\r?\n/).map((r) => r.split(/[,;\t\s]+/).map(Number)).filter((a) => a.length >= 2 && a.every(Number.isFinite));
+  txt
+    .trim()
+    .split(/\r?\n/)
+    .map((r) => r.split(/[,;\t\s]+/).map(Number))
+    .filter((a) => a.length >= 2 && a.every(Number.isFinite));
 
 const findPresetByVelocity = (velocity: number): LithologyPreset | undefined => {
   if (!LITHOLOGY_PRESETS.length) return undefined;
@@ -80,15 +94,13 @@ const DEFAULT_LAYERS: Layer[] = [
 
 function Index() {
   const [layers, setLayers] = useState<Layer[]>(buildDixLayers(DEFAULT_RMS_TEXT));
-  const [maxTwt, setMaxTwt] = useState(8000);
+  const [maxTwt, setMaxTwt] = useState(6000);
   const [rmsText, setRmsText] = useState(DEFAULT_RMS_TEXT);
   const [showProfileLabels, setShowProfileLabels] = useState(true);
   const [showReferenceLines, setShowReferenceLines] = useState(true);
   const [showFunctionLabels, setShowFunctionLabels] = useState(true);
   const [exportDpi, setExportDpi] = useState<number>(300);
   const fileRef = useRef<HTMLInputElement>(null);
-
-
 
   const horizons = useMemo(() => convertLayers(layers), [layers]);
   const curve = useMemo(() => buildTwtDepthCurve(layers, maxTwt, 10), [layers, maxTwt]);
@@ -101,7 +113,14 @@ function Index() {
     const last = layers[layers.length - 1];
     setLayers((ls) => [
       ...ls,
-      { id: uid(), name: "New layer", topTwt: (last?.topTwt ?? 0) + 500, velocity: last?.velocity ?? 3000, color: "#94a3b8", uncertaintyPct: 5 },
+      {
+        id: uid(),
+        name: "New layer",
+        topTwt: (last?.topTwt ?? 0) + 500,
+        velocity: last?.velocity ?? 3000,
+        color: "#94a3b8",
+        uncertaintyPct: 5,
+      },
     ]);
   };
 
@@ -117,7 +136,10 @@ function Index() {
     if (!f) return;
     const text = await f.text();
     try {
-      const rows = text.trim().split(/\r?\n/).map((r) => r.split(/[,;\t]/).map((s) => s.trim()));
+      const rows = text
+        .trim()
+        .split(/\r?\n/)
+        .map((r) => r.split(/[,;\t]/).map((s) => s.trim()));
       // Detect: layer csv has name,twt,velocity[,uncert]
       const sample = rows[0];
       const hasHeader = isNaN(Number(sample[1]));
@@ -146,7 +168,10 @@ function Index() {
   const exportCsv = () => {
     const head = "layer,top_twt_ms,interval_velocity_mps,depth_m,thickness_m,depth_error_m,depth_error_pct\n";
     const body = horizons
-      .map((h) => `${h.name},${h.twt},${h.velocity.toFixed(1)},${h.depth.toFixed(2)},${h.thickness.toFixed(2)},${h.depthErrorM.toFixed(2)},${h.depthErrorPct.toFixed(2)}`)
+      .map(
+        (h) =>
+          `${h.name},${h.twt},${h.velocity.toFixed(1)},${h.depth.toFixed(2)},${h.thickness.toFixed(2)},${h.depthErrorM.toFixed(2)},${h.depthErrorPct.toFixed(2)}`,
+      )
       .join("\n");
     downloadBlob(head + body, "depth_profile.csv", "text/csv");
   };
@@ -185,7 +210,9 @@ function Index() {
         clone.setAttribute("height", String(h));
         clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
         const xml = new XMLSerializer().serializeToString(clone);
-        const blob = new Blob([`<?xml version="1.0" standalone="no"?>\n${xml}`], { type: "image/svg+xml;charset=utf-8" });
+        const blob = new Blob([`<?xml version="1.0" standalone="no"?>\n${xml}`], {
+          type: "image/svg+xml;charset=utf-8",
+        });
         const url = URL.createObjectURL(blob);
         const img = new Image();
         img.onload = () => {
@@ -218,7 +245,6 @@ function Index() {
       .catch(() => toast.error("Failed to render PNG"));
   };
 
-
   const exportTwtDepthPng = () =>
     exportContainerAsPng("[data-export-twt-depth]", "twt_depth_function.png", "TWT–Depth chart");
 
@@ -234,7 +260,9 @@ function Index() {
       <header className="border-b bg-card">
         <div className="mx-auto max-w-7xl px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="rounded-md bg-primary/10 p-2"><Waves className="size-5 text-primary" /></div>
+            <div className="rounded-md bg-primary/10 p-2">
+              <Waves className="size-5 text-primary" />
+            </div>
             <div>
               <h1 className="text-lg font-semibold leading-tight">SeisDepth</h1>
               <p className="text-xs text-muted-foreground">TWT → Depth conversion for seismic profiles</p>
@@ -245,9 +273,13 @@ function Index() {
             <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
               <Upload className="size-4" /> Import CSV
             </Button>
-            <Button variant="outline" size="sm" onClick={exportCsv}><Download className="size-4" /> CSV</Button>
+            <Button variant="outline" size="sm" onClick={exportCsv}>
+              <Download className="size-4" /> CSV
+            </Button>
             <Button variant="outline" size="sm" asChild>
-              <a href="/documentation.html" target="_blank" rel="noopener noreferrer">Docs</a>
+              <a href="/documentation.html" target="_blank" rel="noopener noreferrer">
+                Docs
+              </a>
             </Button>
             <ContactDialog />
             <SavedModels layers={layers} onLoad={(ls) => setLayers(ls.map((l) => ({ ...l, id: uid() })))} />
@@ -262,23 +294,31 @@ function Index() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Velocity model</CardTitle>
-              <CardDescription>Define interval velocities from RMS velocity picks using the Dix equation.</CardDescription>
+              <CardDescription>
+                Define interval velocities from RMS velocity picks using the Dix equation.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
                 <div className="rounded-md border bg-muted/30 p-3 space-y-1">
                   <p className="text-xs font-medium text-foreground">Dix interval-velocity equation</p>
                   <p className="font-mono text-xs leading-relaxed">
-                    V<sub>int,i</sub> = √[(V<sub>rms,i</sub>²·t<sub>i</sub> − V<sub>rms,i−1</sub>²·t<sub>i−1</sub>) / (t<sub>i</sub> − t<sub>i−1</sub>)]
+                    V<sub>int,i</sub> = √[(V<sub>rms,i</sub>²·t<sub>i</sub> − V<sub>rms,i−1</sub>²·t<sub>i−1</sub>) / (t
+                    <sub>i</sub> − t<sub>i−1</sub>)]
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs">TWT (ms), V<sub>rms</sub> (m/s)</Label>
+                  <Label className="text-xs">
+                    TWT (ms), V<sub>rms</sub> (m/s)
+                  </Label>
                   <textarea
                     className="w-full h-28 rounded-md border bg-background p-2 font-mono text-xs"
-                    value={rmsText} onChange={(e) => setRmsText(e.target.value)}
+                    value={rmsText}
+                    onChange={(e) => setRmsText(e.target.value)}
                   />
-                  <Button size="sm" onClick={applyDix}>Compute interval velocities</Button>
+                  <Button size="sm" onClick={applyDix}>
+                    Compute interval velocities
+                  </Button>
                 </div>
               </div>
             </CardContent>
@@ -293,17 +333,29 @@ function Index() {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label className="text-xs">Max TWT (ms)</Label>
-                <Input type="number" value={maxTwt} min={500} max={12000} step={100}
-                  onChange={(e) => setMaxTwt(Math.max(500, Math.min(12000, Number(e.target.value) || 8000)))} />
+                <Input
+                  type="number"
+                  value={maxTwt}
+                  min={500}
+                  max={12000}
+                  step={100}
+                  onChange={(e) => setMaxTwt(Math.max(500, Math.min(12000, Number(e.target.value) || 6000)))}
+                />
               </div>
-              <p className="text-xs text-muted-foreground">Max depth: <span className="font-medium text-foreground">{maxDepth.toFixed(0)} m</span></p>
+              <p className="text-xs text-muted-foreground">
+                Max depth: <span className="font-medium text-foreground">{maxDepth.toFixed(0)} m</span>
+              </p>
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="profile-labels" className="text-xs">Profile layer labels</Label>
+                  <Label htmlFor="profile-labels" className="text-xs">
+                    Profile layer labels
+                  </Label>
                   <Switch id="profile-labels" checked={showProfileLabels} onCheckedChange={setShowProfileLabels} />
                 </div>
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="function-labels" className="text-xs">TWT–Depth function labels</Label>
+                  <Label htmlFor="function-labels" className="text-xs">
+                    TWT–Depth function labels
+                  </Label>
                   <Switch id="function-labels" checked={showFunctionLabels} onCheckedChange={setShowFunctionLabels} />
                 </div>
               </div>
@@ -313,20 +365,28 @@ function Index() {
           <Card>
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
               <CardTitle className="text-base">Layers ({layers.length})</CardTitle>
-              <Button size="sm" variant="outline" onClick={addLayer}><Plus className="size-4" /> Add</Button>
+              <Button size="sm" variant="outline" onClick={addLayer}>
+                <Plus className="size-4" /> Add
+              </Button>
             </CardHeader>
             <CardContent className="space-y-3 max-h-[520px] overflow-y-auto">
               {layers.map((l) => (
                 <div key={l.id} className="rounded-md border p-3 space-y-2">
                   <div className="flex items-center gap-2">
                     <div className="size-4 rounded-sm shrink-0 border" style={{ background: l.color }} />
-                    <Input value={l.name} onChange={(e) => updateLayer(l.id, { name: e.target.value })} className="h-8" />
+                    <Input
+                      value={l.name}
+                      onChange={(e) => updateLayer(l.id, { name: e.target.value })}
+                      className="h-8"
+                    />
                     <Button variant="ghost" size="icon" className="size-8" onClick={() => removeLayer(l.id)}>
                       <Trash2 className="size-4" />
                     </Button>
                   </div>
                   <Select onValueChange={(v) => applyPreset(l.id, v)}>
-                    <SelectTrigger className="h-8"><SelectValue placeholder="Apply lithology preset…" /></SelectTrigger>
+                    <SelectTrigger className="h-8">
+                      <SelectValue placeholder="Apply lithology preset…" />
+                    </SelectTrigger>
                     <SelectContent>
                       {(["Unconsolidated", "Sedimentary", "Igneous/Metamorphic"] as const).map((cat) => (
                         <SelectGroup key={cat}>
@@ -343,18 +403,30 @@ function Index() {
                   <div className="grid grid-cols-3 gap-2">
                     <div>
                       <Label className="text-[10px] text-muted-foreground">Top TWT (ms)</Label>
-                      <Input type="number" className="h-8" value={l.topTwt}
-                        onChange={(e) => updateLayer(l.id, { topTwt: Number(e.target.value) })} />
+                      <Input
+                        type="number"
+                        className="h-8"
+                        value={l.topTwt}
+                        onChange={(e) => updateLayer(l.id, { topTwt: Number(e.target.value) })}
+                      />
                     </div>
                     <div>
                       <Label className="text-[10px] text-muted-foreground">V (m/s)</Label>
-                      <Input type="number" className="h-8" value={l.velocity}
-                        onChange={(e) => updateLayer(l.id, { velocity: Number(e.target.value) })} />
+                      <Input
+                        type="number"
+                        className="h-8"
+                        value={l.velocity}
+                        onChange={(e) => updateLayer(l.id, { velocity: Number(e.target.value) })}
+                      />
                     </div>
                     <div>
                       <Label className="text-[10px] text-muted-foreground">±V (%)</Label>
-                      <Input type="number" className="h-8" value={l.uncertaintyPct ?? 5}
-                        onChange={(e) => updateLayer(l.id, { uncertaintyPct: Number(e.target.value) })} />
+                      <Input
+                        type="number"
+                        className="h-8"
+                        value={l.uncertaintyPct ?? 5}
+                        onChange={(e) => updateLayer(l.id, { uncertaintyPct: Number(e.target.value) })}
+                      />
                     </div>
                   </div>
                 </div>
@@ -415,27 +487,48 @@ function Index() {
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-2">
                   <Switch id="ref-lines" checked={showReferenceLines} onCheckedChange={setShowReferenceLines} />
-                  <Label htmlFor="ref-lines" className="text-xs">Reference lines</Label>
+                  <Label htmlFor="ref-lines" className="text-xs">
+                    Reference lines
+                  </Label>
                 </div>
                 <div className="flex items-center gap-2">
                   <Switch id="func-labels" checked={showFunctionLabels} onCheckedChange={setShowFunctionLabels} />
-                  <Label htmlFor="func-labels" className="text-xs">Layer labels</Label>
+                  <Label htmlFor="func-labels" className="text-xs">
+                    Layer labels
+                  </Label>
                 </div>
               </div>
               <div className="h-64" data-export-twt-depth>
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={curve} margin={{ top: 32, right: 16, bottom: 24, left: 8 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="twt" tick={{ fontSize: 11 }}
-                      label={{ value: "TWT (ms)", position: "insideBottom", offset: -8, fontSize: 12 }} />
-                    <YAxis dataKey="depth" reversed tick={{ fontSize: 11 }}
-                      label={{ value: "Depth (m)", angle: -90, position: "insideLeft", fontSize: 12 }} />
+                    <XAxis
+                      dataKey="twt"
+                      tick={{ fontSize: 11 }}
+                      label={{ value: "TWT (ms)", position: "insideBottom", offset: -8, fontSize: 12 }}
+                    />
+                    <YAxis
+                      dataKey="depth"
+                      reversed
+                      tick={{ fontSize: 11 }}
+                      label={{ value: "Depth (m)", angle: -90, position: "insideLeft", fontSize: 12 }}
+                    />
                     <Tooltip formatter={(v: number) => v.toFixed(1)} />
                     <Line type="monotone" dataKey="depth" stroke="#0ea5e9" dot={false} strokeWidth={2} />
-                    {showReferenceLines && horizons.map((h) => (
-                      <ReferenceLine key={h.name} x={h.twt} stroke={h.color} strokeDasharray="4 3"
-                        label={showFunctionLabels ? { value: h.name, fontSize: 10, fill: h.color, position: "top" } : undefined} />
-                    ))}
+                    {showReferenceLines &&
+                      horizons.map((h) => (
+                        <ReferenceLine
+                          key={h.name}
+                          x={h.twt}
+                          stroke={h.color}
+                          strokeDasharray="4 3"
+                          label={
+                            showFunctionLabels
+                              ? { value: h.name, fontSize: 10, fill: h.color, position: "top" }
+                              : undefined
+                          }
+                        />
+                      ))}
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -481,16 +574,24 @@ function Index() {
         </div>
       </main>
       <footer className="mx-auto max-w-7xl px-6 py-6 text-xs text-muted-foreground">
-        Conversion: z<sub>i</sub> = z<sub>i−1</sub> + V<sub>i</sub> · (TWT<sub>i</sub> − TWT<sub>i−1</sub>) / (2 × 1000). SEG-Y import/export is roadmap; CSV I/O is supported today.
+        Conversion: z<sub>i</sub> = z<sub>i−1</sub> + V<sub>i</sub> · (TWT<sub>i</sub> − TWT<sub>i−1</sub>) / (2 ×
+        1000). SEG-Y import/export is roadmap; CSV I/O is supported today.
       </footer>
     </div>
   );
 }
 
 function ProfileChart({
-  title, yLabel, yMax, horizons, accessor, showLabels,
+  title,
+  yLabel,
+  yMax,
+  horizons,
+  accessor,
+  showLabels,
 }: {
-  title: string; yLabel: string; yMax: number;
+  title: string;
+  yLabel: string;
+  yMax: number;
   horizons: ReturnType<typeof convertLayers>;
   curve: { x: number; y: number }[];
   accessor: "twt" | "depth";
