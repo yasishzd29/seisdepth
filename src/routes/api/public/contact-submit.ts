@@ -14,7 +14,6 @@ const schema = z.object({
   email: z.string().trim().email().max(320),
   subject: z.string().trim().max(200).optional().nullable(),
   message: z.string().trim().min(1).max(10000),
-  user_id: z.string().uuid().optional().nullable(),
 })
 
 function generateToken(): string {
