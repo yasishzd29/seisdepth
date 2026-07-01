@@ -25,6 +25,16 @@ import { ContactDialog } from "@/components/ContactDialog";
 import { LITHOLOGY_PRESETS, type LithologyPreset } from "@/lib/lithology";
 import { type Layer, convertLayers, buildTwtDepthCurve, dixIntervalVelocities, type RmsPick } from "@/lib/twt-depth";
 
+const softwareApplicationLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "SeisDepth",
+  applicationCategory: "EducationalApplication",
+  operatingSystem: "All",
+  description: "Layered velocity model TWT–depth conversion with the Dix RMS velocity equation.",
+  url: "https://seisdepth.com",
+});
+
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -38,6 +48,12 @@ export const Route = createFileRoute("/")({
         property: "og:description",
         content:
           "Convert seismic two-way time to depth using layered interval velocities, Dix RMS, and well calibration.",
+      },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: softwareApplicationLd,
       },
     ],
   }),
