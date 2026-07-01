@@ -96,6 +96,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
     ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "WebSite",
+              name: "SeisDepth",
+              url: "https://seisdepth.com",
+              description: "Depth Mapper converts seismic TWT to depth using layered velocity models.",
+            },
+            {
+              "@type": "Organization",
+              name: "SeisDepth",
+              url: "https://seisdepth.com",
+            },
+          ],
+        }),
+      },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
