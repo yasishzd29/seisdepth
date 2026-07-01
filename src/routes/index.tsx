@@ -309,7 +309,7 @@ function Index() {
         <div className="space-y-4">
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-base">Velocity model</CardTitle>
+              <CardTitle as="h2" className="text-base">Velocity model</CardTitle>
               <CardDescription>
                 Define interval velocities from RMS velocity picks using the Dix equation.
               </CardDescription>
@@ -324,10 +324,12 @@ function Index() {
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs">
+                  <Label htmlFor="rms-input" className="text-xs">
                     TWT (ms), V<sub>rms</sub> (m/s)
                   </Label>
                   <textarea
+                    id="rms-input"
+                    aria-label="TWT and RMS velocity pairs input"
                     className="w-full h-28 rounded-md border bg-background p-2 font-mono text-xs"
                     value={rmsText}
                     onChange={(e) => setRmsText(e.target.value)}
@@ -343,7 +345,7 @@ function Index() {
           <Card>
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-base">Display range</CardTitle>
+                <CardTitle as="h2" className="text-base">Display range</CardTitle>
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -380,7 +382,7 @@ function Index() {
 
           <Card>
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <CardTitle className="text-base">Layers ({layers.length})</CardTitle>
+              <CardTitle as="h2" className="text-base">Layers ({layers.length})</CardTitle>
               <Button size="sm" variant="outline" onClick={addLayer}>
                 <Plus className="size-4" /> Add
               </Button>
@@ -395,7 +397,7 @@ function Index() {
                       onChange={(e) => updateLayer(l.id, { name: e.target.value })}
                       className="h-8"
                     />
-                    <Button variant="ghost" size="icon" className="size-8" onClick={() => removeLayer(l.id)}>
+                    <Button variant="ghost" size="icon" className="size-8" onClick={() => removeLayer(l.id)} aria-label={`Delete layer ${l.name}`}>
                       <Trash2 className="size-4" />
                     </Button>
                   </div>
@@ -478,7 +480,7 @@ function Index() {
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <CardTitle className="text-base">TWT–Depth function</CardTitle>
+                  <CardTitle as="h2" className="text-base">TWT–Depth function</CardTitle>
                   <CardDescription>Cumulative depth at each TWT step (one-way depth model).</CardDescription>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -553,7 +555,7 @@ function Index() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-base">Converted horizons</CardTitle>
+              <CardTitle as="h2" className="text-base">Converted horizons</CardTitle>
               <CardDescription>Per-layer depths with propagated uncertainty.</CardDescription>
             </CardHeader>
             <CardContent>
@@ -624,7 +626,7 @@ function ProfileChart({
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm">{title}</CardTitle>
+        <CardTitle as="h3" className="text-sm">{title}</CardTitle>
         <CardDescription className="text-xs">{yLabel}, increasing downward</CardDescription>
       </CardHeader>
       <CardContent>
