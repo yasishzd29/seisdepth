@@ -15,6 +15,9 @@ export const Route = createFileRoute("/auth")({
     meta: [
       { title: "Sign in — SeisDepth" },
       { name: "description", content: "Sign in or create your SeisDepth account to save velocity models and projects." },
+      { property: "og:title", content: "Sign in — SeisDepth" },
+      { property: "og:description", content: "Sign in or create your SeisDepth account to save velocity models and projects." },
+      { property: "og:url", content: "/auth" },
     ],
     links: [{ rel: "canonical", href: "/auth" }],
   }),

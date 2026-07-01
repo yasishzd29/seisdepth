@@ -132,6 +132,9 @@ export const Route = createFileRoute("/_authenticated/messages")({
     meta: [
       { title: "Contact Inbox — SeisDepth" },
       { name: "description", content: "Review and reply to contact form submissions sent through SeisDepth." },
+      { property: "og:title", content: "Contact Inbox — SeisDepth" },
+      { property: "og:description", content: "Review and reply to contact form submissions sent through SeisDepth." },
+      { property: "og:url", content: "/messages" },
     ],
     links: [{ rel: "canonical", href: "/messages" }],
   }),
