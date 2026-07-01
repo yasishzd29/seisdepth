@@ -77,6 +77,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      // TODO: Replace the content value below with the verification code from
+      // Google Search Console (Settings → Ownership verification → HTML tag).
+      { name: "google-site-verification", content: "REPLACE_WITH_GOOGLE_SEARCH_CONSOLE_CODE" },
       { title: "Time to Depth Converter" },
       { name: "description", content: "Depth Mapper converts seismic TWT to depth using layered velocity models." },
       { name: "author", content: "Lovable" },
