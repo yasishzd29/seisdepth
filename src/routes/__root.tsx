@@ -1,12 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  Outlet,
-  Link,
-  createRootRouteWithContext,
-  useRouter,
-  HeadContent,
-  Scripts,
-} from "@tanstack/react-router";
+import { Outlet, Link, createRootRouteWithContext, useRouter, HeadContent, Scripts } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
@@ -44,9 +37,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">This page didn't load</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
@@ -76,22 +67,35 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
+
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      // TODO: Replace the content value below with the verification code from
-      // Google Search Console (Settings → Ownership verification → HTML tag).
-      { name: "google-site-verification", content: "REPLACE_WITH_GOOGLE_SEARCH_CONSOLE_CODE" },
+      { name: "google-site-verification", content: "6oCfjK5Aq--NIMBM3oQBjpEhmpk4xbuAs3ozrHQMNxM" },
       { title: "Time to Depth Converter" },
       { name: "description", content: "Depth Mapper converts seismic TWT to depth using layered velocity models." },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "Time to Depth Converter" },
-      { property: "og:description", content: "Depth Mapper converts seismic TWT to depth using layered velocity models." },
+      {
+        property: "og:description",
+        content: "Depth Mapper converts seismic TWT to depth using layered velocity models.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "Time to Depth Converter" },
-      { name: "twitter:description", content: "Depth Mapper converts seismic TWT to depth using layered velocity models." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/e88794bc-6ca7-4b07-989a-bb57b9470a35" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/e88794bc-6ca7-4b07-989a-bb57b9470a35" },
+      {
+        name: "twitter:description",
+        content: "Depth Mapper converts seismic TWT to depth using layered velocity models.",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/e88794bc-6ca7-4b07-989a-bb57b9470a35",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/e88794bc-6ca7-4b07-989a-bb57b9470a35",
+      },
     ],
     links: [
       {
