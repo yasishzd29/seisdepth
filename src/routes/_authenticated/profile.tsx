@@ -14,6 +14,9 @@ export const Route = createFileRoute("/_authenticated/profile")({
     meta: [
       { title: "Profile — SeisDepth" },
       { name: "description", content: "Manage your SeisDepth profile, display name, affiliation, and avatar." },
+      { property: "og:title", content: "Profile — SeisDepth" },
+      { property: "og:description", content: "Manage your SeisDepth profile, display name, affiliation, and avatar." },
+      { property: "og:url", content: "/profile" },
     ],
     links: [{ rel: "canonical", href: "/profile" }],
   }),
