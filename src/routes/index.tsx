@@ -19,9 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Trash2, Plus, Download, Upload, Waves } from "lucide-react";
 import { toast } from "sonner";
-import { AuthHeaderButton } from "@/components/AuthHeaderButton";
 import { SavedModels } from "@/components/SavedModels";
-import { ContactDialog } from "@/components/ContactDialog";
 import { LITHOLOGY_PRESETS, type LithologyPreset } from "@/lib/lithology";
 import { type Layer, convertLayers, buildTwtDepthCurve, dixIntervalVelocities, type RmsPick } from "@/lib/twt-depth";
 
@@ -274,7 +272,7 @@ function Index() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
-        <div className="mx-auto max-w-7xl px-6 py-4 flex items-center justify-between">
+        <div className="mx-auto max-w-7xl px-6 py-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="rounded-md bg-primary/10 p-2">
               <Waves className="size-5 text-primary" />
@@ -284,7 +282,7 @@ function Index() {
               <p className="text-xs text-muted-foreground">TWT → Depth conversion for seismic profiles</p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <input type="file" accept=".csv,text/csv" ref={fileRef} className="hidden" onChange={onImportCsv} />
             <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
               <Upload className="size-4" /> Import CSV
@@ -297,9 +295,10 @@ function Index() {
                 Docs
               </a>
             </Button>
-            <ContactDialog />
+            <Button asChild variant="outline" size="sm">
+              <a href="https://github.com/yasishzd29/seisdepth/issues">Feedback on GitHub</a>
+            </Button>
             <SavedModels layers={layers} onLoad={(ls) => setLayers(ls.map((l) => ({ ...l, id: uid() })))} />
-            <AuthHeaderButton />
           </div>
         </div>
       </header>
