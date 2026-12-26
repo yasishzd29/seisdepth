@@ -728,17 +728,18 @@ function Index() {
                       label={{ value: "TWT (ms)", position: "insideBottom", offset: -8, fontSize: 12 }}
                     />
                     <YAxis
-                      dataKey="depth"
                       reversed
                       tick={{ fontSize: 11 }}
                       label={{ value: "Depth (m)", angle: -90, position: "insideLeft", fontSize: 12 }}
                     />
                     <Tooltip formatter={(v: number) => v.toFixed(1)} />
                     <Line type="linear" dataKey="depth" name="Base depth (m)" stroke="#0ea5e9" dot={false} strokeWidth={2} />
-                    {comparingScenarios && <>
-                      <Line type="linear" dataKey="lowDepth" name="Low-velocity depth (m)" stroke="#0f766e" strokeDasharray="5 3" dot={false} />
-                      <Line type="linear" dataKey="highDepth" name="High-velocity depth (m)" stroke="#b45309" strokeDasharray="3 3" dot={false} />
-                    </>}
+                    {comparingScenarios && (
+                      <Line type="linear" dataKey="lowDepth" name="Low-velocity depth (m)" stroke="#0f766e" strokeDasharray="5 3" dot={false} isAnimationActive={false} />
+                    )}
+                    {comparingScenarios && (
+                      <Line type="linear" dataKey="highDepth" name="High-velocity depth (m)" stroke="#b45309" strokeDasharray="3 3" dot={false} isAnimationActive={false} />
+                    )}
                     {showReferenceLines &&
                       horizons.map((h) => (
                         <ReferenceLine
