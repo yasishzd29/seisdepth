@@ -9,11 +9,20 @@ export const layerSchema = z.object({
   uncertaintyPct: z.number().finite().nonnegative().optional(),
 });
 
+const checkshotSchema = z.object({
+  twt: z.number().finite().nonnegative(),
+  depth: z.number().finite().nonnegative(),
+});
+
 export const projectSchema = z.object({
   version: z.literal(2),
   layers: z.array(layerSchema),
   rmsText: z.string(),
   checkshotText: z.string(),
+  validationText: z.string().optional(),
+  fittedCheckshots: z.array(checkshotSchema).optional(),
+  scenarioPct: z.number().finite().min(1).max(99).optional(),
+  showScenarios: z.boolean().optional(),
   maxTwt: z.number().finite().min(500).max(12000),
   showProfileLabels: z.boolean(),
   showReferenceLines: z.boolean(),
@@ -23,7 +32,7 @@ export const projectSchema = z.object({
 
 export type SeisDepthProject = z.infer<typeof projectSchema>;
 
-export function parsePicks(text: string, kind: "rms" | "checkshot") {
+export function parsePicks(text: string, kind: "rms" | "checkshot", minimum = 2) {
   const picks: { twt: number; value: number; line: number }[] = [];
   for (const [index, raw] of text.split(/\r?\n/).entries()) {
     if (!raw.trim()) continue;
@@ -51,6 +60,6 @@ export function parsePicks(text: string, kind: "rms" | "checkshot") {
     }
     picks.push({ twt, value, line });
   }
-  if (picks.length < 2) throw new Error("Enter at least two picks.");
+  if (picks.length < minimum) throw new Error(minimum === 1 ? "Enter at least one pick." : "Enter at least two picks.");
   return picks;
 }

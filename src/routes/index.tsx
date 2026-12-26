@@ -19,9 +19,11 @@ import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Trash2, Plus, Download, Upload, Waves } from "lucide-react";
 import { toast } from "sonner";
+import { CheckshotResiduals } from "@/components/CheckshotResiduals";
+import { useProjectDraft } from "@/lib/use-project-draft";
 import { SavedModels } from "@/components/SavedModels";
 import { LITHOLOGY_PRESETS } from "@/lib/lithology";
-import { type Layer, convertLayers, buildTwtDepthCurve, dixIntervalVelocities, checkshotIntervals, depthAtTwt, type CheckshotPick } from "@/lib/twt-depth";
+import { type Layer, convertLayers, buildTwtDepthCurve, dixIntervalVelocities, checkshotIntervals, type CheckshotPick } from "@/lib/twt-depth";
 
 import { parsePicks, layerSchema, type SeisDepthProject } from "@/lib/project";
 
@@ -101,12 +103,39 @@ function Index() {
   const [checkshotText, setCheckshotText] = useState("");
   const [checkshotError, setCheckshotError] = useState("");
   const [checkshots, setCheckshots] = useState<CheckshotPick[]>([]);
+  const [validationText, setValidationText] = useState("");
+  const [validationError, setValidationError] = useState("");
+  const [validationPicks, setValidationPicks] = useState<CheckshotPick[]>([]);
+  const [fittedCheckshots, setFittedCheckshots] = useState<CheckshotPick[]>([]);
+  const [scenarioPct, setScenarioPct] = useState(10);
+  const [showScenarios, setShowScenarios] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const horizons = useMemo(() => convertLayers(layers), [layers]);
   const curve = useMemo(() => buildTwtDepthCurve(layers, maxTwt, 10), [layers, maxTwt]);
+  const scenarioFraction = scenarioPct / 100;
+  const comparingScenarios = showScenarios && layers.length > 0;
+  // With fixed TWT boundaries, scaling every interval velocity scales depth by the same factor.
+  const chartData = useMemo(() => comparingScenarios
+    ? curve.map((point) => ({
+        ...point,
+        lowDepth: point.depth * (1 - scenarioFraction),
+        highDepth: point.depth * (1 + scenarioFraction),
+      }))
+    : curve, [curve, comparingScenarios, scenarioFraction]);
+  const project: SeisDepthProject = {
+    version: 2, layers, rmsText, checkshotText, validationText, fittedCheckshots,
+    maxTwt, showProfileLabels, showReferenceLines, showFunctionLabels, exportDpi,
+    scenarioPct, showScenarios,
+  };
+  const draft = useProjectDraft(project);
+  const showingFit = fittedCheckshots.length > 0;
+  const showingComparison = checkshots.length > 0 && (
+    checkshots.length !== fittedCheckshots.length ||
+    checkshots.some((pick, index) => pick.twt !== fittedCheckshots[index].twt || pick.depth !== fittedCheckshots[index].depth)
+  );
   const active = horizons.find((h) => h.id === (hoveredId ?? selectedId));
   const selectHorizon = (id: string) => setSelectedId((previous) => previous === id ? null : id);
   const maxDepth = curve.length ? curve[curve.length - 1].depth : 0;
@@ -175,6 +204,7 @@ function Index() {
       });
       if (!parsed.length) throw new Error("CSV contains no layers.");
       setLayers(parsed);
+      setFittedCheckshots([]);
       toast.success(`Imported ${parsed.length} layers`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not read the CSV.");
@@ -271,6 +301,7 @@ function Index() {
     try {
       const derived = buildDixLayers(rmsText);
       setLayers(derived);
+      setFittedCheckshots([]);
       setRmsError("");
       toast.success(`Derived ${derived.length} interval velocities via Dix`);
     } catch (error) {
@@ -278,8 +309,27 @@ function Index() {
     }
   };
 
-  const readCheckshots = (text: string): CheckshotPick[] =>
-    parsePicks(text, "checkshot").map(({ twt, value }) => ({ twt, depth: value }));
+  const readCheckshots = (text: string, minimum = 2): CheckshotPick[] =>
+    parsePicks(text, "checkshot", minimum).map(({ twt, value }) => ({ twt, depth: value }));
+
+  const readValidation = (text: string, fit: CheckshotPick[]) => {
+    const picks = text.trim() ? readCheckshots(text, 1) : [];
+    const fitTimes = new Set(fit.map(({ twt }) => twt));
+    const overlap = picks.find(({ twt }) => fitTimes.has(twt));
+    if (overlap) throw new Error(`The ${overlap.twt} ms pick is already used for calibration. Hold out a different pick.`);
+    return picks;
+  };
+
+  const evaluateValidation = () => {
+    try {
+      if (!validationText.trim()) throw new Error("Enter at least one validation pick.");
+      setValidationPicks(readValidation(validationText, fittedCheckshots));
+      setValidationError("");
+    } catch (error) {
+      setValidationPicks([]);
+      setValidationError(error instanceof Error ? error.message : "Invalid validation picks.");
+    }
+  };
 
   const applyCheckshots = (calibrate: boolean) => {
     try {
@@ -292,7 +342,18 @@ function Index() {
         if (intervals.some(({ vint }) => !Number.isFinite(vint) || vint <= 0)) {
           throw new Error("Checkshots produced an invalid interval velocity.");
         }
+        let heldOut: CheckshotPick[];
+        try {
+          heldOut = readValidation(validationText, picks);
+        } catch (error) {
+          setValidationPicks([]);
+          setValidationError(error instanceof Error ? error.message : "Invalid validation picks.");
+          return;
+        }
         setLayers(intervalLayers(intervals, 5));
+        setFittedCheckshots(picks);
+        setValidationPicks(heldOut);
+        setValidationError("");
       }
       setCheckshots(picks);
       setCheckshotError("");
@@ -305,6 +366,17 @@ function Index() {
     setLayers(project.layers.map((layer) => ({ ...layer, id: uid() })));
     setRmsText(project.rmsText);
     setCheckshotText(project.checkshotText);
+    setValidationText(project.validationText ?? "");
+    setFittedCheckshots(project.fittedCheckshots ?? []);
+    setScenarioPct(project.scenarioPct ?? 10);
+    setShowScenarios(project.showScenarios ?? false);
+    try {
+      setValidationPicks(readValidation(project.validationText ?? "", project.fittedCheckshots ?? []));
+      setValidationError("");
+    } catch (error) {
+      setValidationPicks([]);
+      setValidationError(error instanceof Error ? error.message : "Invalid validation picks.");
+    }
     setMaxTwt(project.maxTwt);
     setShowProfileLabels(project.showProfileLabels);
     setShowReferenceLines(project.showReferenceLines);
@@ -351,14 +423,26 @@ function Index() {
             </Button>
             <SavedModels
               layers={layers}
-              onLoad={(ls) => setLayers(ls.map((l) => ({ ...l, id: uid() })))}
-              project={{ version: 2, layers, rmsText, checkshotText, maxTwt, showProfileLabels, showReferenceLines, showFunctionLabels, exportDpi }}
-              onImportProject={importProject}
+              onLoad={(ls) => { setLayers(ls.map((l) => ({ ...l, id: uid() }))); setFittedCheckshots([]); }}
+              project={project}
+              onImportProject={(imported) => { importProject(imported); draft.accept(); }}
             />
           </div>
         </div>
       </header>
 
+      {draft.recovery && (
+        <aside className="mx-auto max-w-7xl px-6 pt-4">
+          <div className="flex flex-wrap items-center gap-3 rounded-md border bg-card p-3 text-sm">
+            <p className="flex-1">An autosaved project is available in this browser.</p>
+            <Button size="sm" onClick={() => {
+              if (draft.recovery) importProject(draft.recovery);
+              draft.accept();
+            }}>Restore Draft</Button>
+            <Button size="sm" variant="outline" onClick={draft.dismiss}>Discard Draft</Button>
+          </div>
+        </aside>
+      )}
       <main className="mx-auto max-w-7xl px-6 py-6 grid gap-6 lg:grid-cols-[420px_1fr]">
         {/* Left: Controls */}
         <div className="space-y-4">
@@ -420,6 +504,16 @@ function Index() {
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => applyCheckshots(false)}>Compare depths</Button>
                 <Button size="sm" onClick={() => applyCheckshots(true)}>Replace layers</Button>
+              </div>
+              <div className="space-y-2 border-t pt-3">
+                <Label htmlFor="validation-input" className="text-xs">Held-out picks (TWT ms, observed depth m)</Label>
+                <p className="text-xs text-muted-foreground">Enter picks reserved for validation. Only picks in the upper field can determine layer velocities.</p>
+                <textarea id="validation-input" className="w-full h-20 rounded-md border bg-background p-2 font-mono text-xs"
+                  value={validationText} placeholder={"400,320\n1200,1100"}
+                  onChange={(e) => { setValidationText(e.target.value); setValidationPicks([]); setValidationError(""); }}
+                  aria-invalid={Boolean(validationError)} aria-describedby={validationError ? "validation-error" : undefined} />
+                {validationError && <p id="validation-error" role="alert" className="text-sm text-destructive">{validationError}</p>}
+                <Button size="sm" variant="outline" onClick={evaluateValidation}>Evaluate Held-out Picks</Button>
               </div>
             </CardContent>
           </Card>
@@ -609,9 +703,22 @@ function Index() {
                   </Label>
                 </div>
               </div>
+              <div className="flex flex-wrap items-center gap-3 border-t pt-3">
+                <Switch id="velocity-scenarios" checked={showScenarios} onCheckedChange={setShowScenarios} />
+                <Label htmlFor="velocity-scenarios">Compare velocity scenarios</Label>
+                {showScenarios && (
+                  <div className="space-y-1">
+                    <Label htmlFor="scenario-pct" className="text-sm">Velocity variation ±{scenarioPct}%</Label>
+                    <Input id="scenario-pct" aria-label="Velocity variation percent" type="range"
+                      min={1} max={99} step={1} value={scenarioPct}
+                      onChange={(e) => setScenarioPct(Number(e.target.value))} />
+                  </div>
+                )}
+              </div>
+              {comparingScenarios && <p className="text-xs text-muted-foreground">Low and high scale all interval velocities by ±{scenarioPct}% at fixed TWT. These are sensitivity scenarios.</p>}
               <div className="h-64" data-export-twt-depth>
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={curve} margin={{ top: 32, right: 16, bottom: 24, left: 8 }}>
+                  <LineChart data={chartData} margin={{ top: 32, right: 16, bottom: 24, left: 8 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis
                       dataKey="twt"
@@ -627,7 +734,11 @@ function Index() {
                       label={{ value: "Depth (m)", angle: -90, position: "insideLeft", fontSize: 12 }}
                     />
                     <Tooltip formatter={(v: number) => v.toFixed(1)} />
-                    <Line type="linear" dataKey="depth" stroke="#0ea5e9" dot={false} strokeWidth={2} />
+                    <Line type="linear" dataKey="depth" name="Base depth (m)" stroke="#0ea5e9" dot={false} strokeWidth={2} />
+                    {comparingScenarios && <>
+                      <Line type="linear" dataKey="lowDepth" name="Low-velocity depth (m)" stroke="#0f766e" strokeDasharray="5 3" dot={false} />
+                      <Line type="linear" dataKey="highDepth" name="High-velocity depth (m)" stroke="#b45309" strokeDasharray="3 3" dot={false} />
+                    </>}
                     {showReferenceLines &&
                       horizons.map((h) => (
                         <ReferenceLine
@@ -649,31 +760,15 @@ function Index() {
             </CardContent>
           </Card>
 
-          {checkshots.length > 0 && (
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle as="h2" className="text-base">Checkshot residuals</CardTitle>
-                <CardDescription>Observed minus modelled depth. Positive values indicate a deeper observation.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader><TableRow>
-                    <TableHead>TWT (ms)</TableHead><TableHead>Observed (m)</TableHead>
-                    <TableHead>Modelled (m)</TableHead><TableHead>Residual (m)</TableHead>
-                  </TableRow></TableHeader>
-                  <TableBody>
-                    {checkshots.map(({ twt, depth }) => {
-                      const predicted = depthAtTwt(horizons, twt);
-                      return <TableRow key={twt}>
-                        <TableCell>{twt}</TableCell><TableCell>{depth.toFixed(1)}</TableCell>
-                        <TableCell>{predicted?.toFixed(1) ?? "—"}</TableCell>
-                        <TableCell>{predicted === null ? "—" : (depth - predicted).toFixed(1)}</TableCell>
-                      </TableRow>;
-                    })}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+          {showingFit && (
+            <CheckshotResiduals title="Calibration-pick residuals" picks={fittedCheckshots} horizons={horizons} />
+          )}
+          {showingComparison && (
+            <CheckshotResiduals title="Checkshot residuals" picks={checkshots} horizons={horizons} />
+          )}
+          {validationPicks.length > 0 && (
+            <CheckshotResiduals title="Held-out checkshot validation" picks={validationPicks}
+              horizons={horizons} fitEnd={fittedCheckshots.at(-1)?.twt} />
           )}
 
           <Card>
@@ -692,6 +787,7 @@ function Index() {
                     <TableHead className="text-right">Depth (m)</TableHead>
                     <TableHead className="text-right">± (m)</TableHead>
                     <TableHead className="text-right">Error %</TableHead>
+                    {comparingScenarios && <TableHead className="text-right">Low / high depth (m)</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -712,6 +808,10 @@ function Index() {
                       <TableCell className="text-right tabular-nums font-medium">{h.depth.toFixed(1)}</TableCell>
                       <TableCell className="text-right tabular-nums">±{h.depthErrorM.toFixed(1)}</TableCell>
                       <TableCell className="text-right tabular-nums">{h.depthErrorPct.toFixed(1)}%</TableCell>
+                      {comparingScenarios && <TableCell className="text-right tabular-nums">
+                        {(h.depth * (1 - scenarioFraction)).toFixed(1)} / {(h.depth * (1 + scenarioFraction)).toFixed(1)}
+                        <span className="block text-xs text-muted-foreground">Δ ±{(h.depth * scenarioFraction).toFixed(1)} m</span>
+                      </TableCell>}
                     </TableRow>
                   ))}
                 </TableBody>
@@ -721,6 +821,9 @@ function Index() {
         </div>
       </main>
       <footer className="mx-auto max-w-7xl px-6 py-6 text-xs text-muted-foreground">
+        {draft.status && <p className="mb-2" role="status">{draft.status === "saved"
+          ? "Draft autosaved in this browser."
+          : "Browser autosave is unavailable. Use Save Project File to keep a copy."}</p>}
         Conversion: z<sub>i</sub> = z<sub>i−1</sub> + V<sub>i</sub> · (TWT<sub>i</sub> − TWT<sub>i−1</sub>) / (2 ×
         1000). SEG-Y import/export is roadmap; CSV I/O is supported today.
       </footer>
