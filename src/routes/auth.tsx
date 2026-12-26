@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -63,14 +62,14 @@ function AuthPage() {
 
   const handleGoogle = async () => {
     setLoading(true);
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
-    if (result.error) {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin },
+    });
+    if (error) {
       setLoading(false);
-      return toast.error(result.error.message ?? "Google sign-in failed");
+      toast.error(error.message);
     }
-    if (result.redirected) return;
-    router.invalidate();
-    navigate({ to: "/" });
   };
 
   return (
@@ -86,7 +85,7 @@ function AuthPage() {
             <CardDescription>Sign in to save your velocity models and projects.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button type="button" variant="outline" className="w-full mb-4" onClick={handleGoogle} disabled={loading || import.meta.env.VITE_SEISDEPTH_STAGING === "1"}>
+            <Button type="button" variant="outline" className="w-full mb-4" onClick={handleGoogle} disabled={loading || import.meta.env.VITE_SEISDEPTH_GOOGLE_AUTH !== "1"}>
               Continue with Google
             </Button>
             <div className="relative my-4">
