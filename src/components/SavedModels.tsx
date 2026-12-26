@@ -21,6 +21,11 @@ type SavedModel = {
   updated_at: string;
 };
 
+type ProjectFilePicker = (options: {
+  suggestedName: string;
+  types: { description: string; accept: Record<string, string[]> }[];
+}) => Promise<FileSystemFileHandle>;
+
 const storageKey = "seisdepth.saved-models.v1";
 
 function readModels(): SavedModel[] {
@@ -38,6 +43,7 @@ type Props = {
 
 export function SavedModels({ layers, onLoad, project, onImportProject }: Props) {
   const [open, setOpen] = useState(false);
+  const [savingFile, setSavingFile] = useState(false);
   const [models, setModels] = useState<SavedModel[]>([]);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -74,19 +80,46 @@ export function SavedModels({ layers, onLoad, project, onImportProject }: Props)
       .filter((l) => Number.isFinite(l.topTwt) && l.topTwt >= 0 && Number.isFinite(l.velocity) && l.velocity > 0 && (l.uncertaintyPct ?? 0) >= 0);
   };
 
-  const exportJson = () => {
-    const payload = {
-      ...project,
-      exportedAt: new Date().toISOString(),
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const saveProjectFile = async () => {
+    const exportedAt = new Date().toISOString();
+    const filename = `seisdepth_project_${exportedAt.slice(0, 10)}.json`;
+    const blob = new Blob([JSON.stringify({ ...project, exportedAt }, null, 2)], {
+      type: "application/json",
+    });
+    const picker = (window as Window & { showSaveFilePicker?: ProjectFilePicker }).showSaveFilePicker;
+    if (picker) {
+      setSavingFile(true);
+      try {
+        const handle = await picker.call(window, {
+          suggestedName: filename,
+          types: [{ description: "SeisDepth project", accept: { "application/json": [".json"] } }],
+        });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        toast.success(`Saved ${handle.name}`);
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        // Embedded browsers can expose the picker but disallow opening it.
+        if (!(error instanceof DOMException && error.name === "SecurityError")) {
+          toast.error("Could not save the selected file. Check the folder permissions or choose another folder.");
+          return;
+        }
+      } finally {
+        setSavingFile(false);
+      }
+    }
+
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `seisdepth_project_${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success("Project exported as JSON");
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success("Project download started");
   };
 
   const importJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -99,7 +132,7 @@ export function SavedModels({ layers, onLoad, project, onImportProject }: Props)
         const result = projectSchema.safeParse(parsed);
         if (!result.success) throw new Error("Invalid SeisDepth project file");
         onImportProject(result.data);
-        toast.success("Project imported");
+        toast.success("Project file opened");
         return;
       }
       const rawLayers = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.layers) ? parsed.layers : null;
@@ -138,7 +171,7 @@ export function SavedModels({ layers, onLoad, project, onImportProject }: Props)
       setDescription("");
       setOverwriteId(null);
     } catch {
-      toast.error("Could not save this model in your browser. You can export it as JSON.");
+      toast.error("Could not save this model in your browser. Use Save Project File to keep a copy.");
     }
   };
 
@@ -167,11 +200,11 @@ export function SavedModels({ layers, onLoad, project, onImportProject }: Props)
     <>
       <input type="file" accept=".json,application/json" ref={fileRef} className="hidden" onChange={importJson} />
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" onClick={exportJson}>
-          <Download className="size-4" /> Export JSON
+        <Button variant="outline" size="sm" onClick={saveProjectFile} disabled={savingFile}>
+          <Download className="size-4" /> Save Project File
         </Button>
         <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
-          <Upload className="size-4" /> Import JSON
+          <Upload className="size-4" /> Open Project File
         </Button>
         <Dialog open={open} onOpenChange={handleOpen}>
           <DialogTrigger asChild>
@@ -182,7 +215,7 @@ export function SavedModels({ layers, onLoad, project, onImportProject }: Props)
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Velocity models</DialogTitle>
-              <DialogDescription>Models are saved in this browser. Export JSON to keep a backup or use another device.</DialogDescription>
+              <DialogDescription>My models stores layers in this browser. Use Save Project File to keep the full project on your device.</DialogDescription>
             </DialogHeader>
 
             <Tabs defaultValue="load">
