@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, useRef } from "react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from "recharts";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ReferenceDot, ResponsiveContainer } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,8 +20,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Trash2, Plus, Download, Upload, Waves } from "lucide-react";
 import { toast } from "sonner";
 import { SavedModels } from "@/components/SavedModels";
-import { LITHOLOGY_PRESETS, type LithologyPreset } from "@/lib/lithology";
-import { type Layer, convertLayers, buildTwtDepthCurve, dixIntervalVelocities, type RmsPick } from "@/lib/twt-depth";
+import { LITHOLOGY_PRESETS } from "@/lib/lithology";
+import { type Layer, convertLayers, buildTwtDepthCurve, dixIntervalVelocities, checkshotIntervals, depthAtTwt, type CheckshotPick } from "@/lib/twt-depth";
+
+import { parsePicks, layerSchema, type SeisDepthProject } from "@/lib/project";
 
 const softwareApplicationLd = JSON.stringify({
   "@context": "https://schema.org",
@@ -62,66 +64,61 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 
 const DEFAULT_RMS_TEXT = "0,1500\n800,1650\n1600,2100\n2400,2600\n3400,3100\n4600,3500";
 
-const parseTwoCol = (txt: string) =>
-  txt
-    .trim()
-    .split(/\r?\n/)
-    .map((r) => r.split(/[,;\t\s]+/).map(Number))
-    .filter((a) => a.length >= 2 && a.every(Number.isFinite));
+const layerColors = ["#2563eb", "#b45309", "#0f766e", "#7c3aed", "#be185d", "#475569"];
 
-const findPresetByVelocity = (velocity: number): LithologyPreset | undefined => {
-  if (!LITHOLOGY_PRESETS.length) return undefined;
-  return LITHOLOGY_PRESETS.reduce((best, p) => {
-    const diff = Math.abs(p.velocity - velocity);
-    const bestDiff = Math.abs(best.velocity - velocity);
-    return diff < bestDiff ? p : best;
-  });
-};
+const intervalLayers = (intervals: { topTwt: number; vint: number }[], uncertaintyPct: number): Layer[] =>
+  intervals.map(({ topTwt, vint }, i) => ({
+    id: uid(),
+    name: `Layer ${i + 1}`,
+    topTwt,
+    velocity: vint,
+    color: layerColors[i % layerColors.length],
+    uncertaintyPct,
+  }));
 
 const buildDixLayers = (text: string): Layer[] => {
-  const rows = parseTwoCol(text);
-  const picks: RmsPick[] = rows.map(([twt, vrms]) => ({ twt, vrms }));
-  const ints = dixIntervalVelocities(picks);
-  if (!ints.length) return [];
-  return ints.map((x, i) => {
-    const velocity = Math.round(x.vint);
-    const preset = findPresetByVelocity(velocity);
-    return {
-      id: uid(),
-      name: preset?.name ?? `Dix layer ${i + 1}`,
-      topTwt: x.topTwt,
-      velocity,
-      color: preset?.color ?? LITHOLOGY_PRESETS[(i + 1) % LITHOLOGY_PRESETS.length].color,
-      uncertaintyPct: 8,
-    };
-  });
+  const picks = parsePicks(text, "rms").map(({ twt, value }) => ({ twt, vrms: value }));
+  const intervals = dixIntervalVelocities(picks);
+  // A pick at zero contributes no energy. The first interval already starts there.
+  return intervalLayers(picks[0].twt === 0 ? intervals.slice(1) : intervals, 8);
 };
 
-const DEFAULT_LAYERS: Layer[] = [
-  { id: uid(), name: "Seawater", topTwt: 0, velocity: 1500, color: "#3b82f6", uncertaintyPct: 1 },
-  { id: uid(), name: "Unconsolidated sediment", topTwt: 800, velocity: 1900, color: "#facc15", uncertaintyPct: 8 },
-  { id: uid(), name: "Shale", topTwt: 1600, velocity: 3200, color: "#6b7280", uncertaintyPct: 6 },
-  { id: uid(), name: "Sandstone", topTwt: 2400, velocity: 4000, color: "#f59e0b", uncertaintyPct: 5 },
-  { id: uid(), name: "Limestone", topTwt: 3400, velocity: 5500, color: "#0ea5e9", uncertaintyPct: 5 },
-  { id: uid(), name: "Basement (granite)", topTwt: 4600, velocity: 5800, color: "#be185d", uncertaintyPct: 7 },
-];
+const csvCell = (value: string) => {
+  const singleLine = value.replace(/[\r\n]+/g, " ");
+  const safe = /^[\s]*[=+@\-]/.test(singleLine) ? `'${singleLine}` : singleLine;
+  return `"${safe.replaceAll('"', '""')}"`;
+};
 
 function Index() {
-  const [layers, setLayers] = useState<Layer[]>(buildDixLayers(DEFAULT_RMS_TEXT));
+  const [layers, setLayers] = useState<Layer[]>(() => buildDixLayers(DEFAULT_RMS_TEXT));
   const [maxTwt, setMaxTwt] = useState(5000);
   const [rmsText, setRmsText] = useState(DEFAULT_RMS_TEXT);
   const [showProfileLabels, setShowProfileLabels] = useState(true);
   const [showReferenceLines, setShowReferenceLines] = useState(true);
   const [showFunctionLabels, setShowFunctionLabels] = useState(true);
-  const [exportDpi, setExportDpi] = useState<number>(300);
+  const [exportDpi, setExportDpi] = useState<SeisDepthProject["exportDpi"]>(300);
+  const [rmsError, setRmsError] = useState("");
+  const [checkshotText, setCheckshotText] = useState("");
+  const [checkshotError, setCheckshotError] = useState("");
+  const [checkshots, setCheckshots] = useState<CheckshotPick[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const horizons = useMemo(() => convertLayers(layers), [layers]);
   const curve = useMemo(() => buildTwtDepthCurve(layers, maxTwt, 10), [layers, maxTwt]);
+  const active = horizons.find((h) => h.id === (hoveredId ?? selectedId));
+  const selectHorizon = (id: string) => setSelectedId((previous) => previous === id ? null : id);
   const maxDepth = curve.length ? curve[curve.length - 1].depth : 0;
 
-  const updateLayer = (id: string, patch: Partial<Layer>) =>
-    setLayers((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+  const updateLayer = (id: string, patch: Partial<Layer>) => {
+    const next = layers.map((layer) => layer.id === id ? { ...layer, ...patch } : layer);
+    if (!next.every((layer) => layerSchema.safeParse(layer).success)) {
+      toast.error("Use a non-negative time and uncertainty, and a positive velocity.");
+      return;
+    }
+    setLayers(next);
+  };
   const removeLayer = (id: string) => setLayers((ls) => ls.filter((l) => l.id !== id));
   const addLayer = () => {
     const last = layers[layers.length - 1];
@@ -148,45 +145,53 @@ function Index() {
   const onImportCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    const text = await f.text();
     try {
-      const rows = text
-        .trim()
-        .split(/\r?\n/)
-        .map((r) => r.split(/[,;\t]/).map((s) => s.trim()));
-      // Detect: layer csv has name,twt,velocity[,uncert]
-      const sample = rows[0];
-      const hasHeader = isNaN(Number(sample[1]));
+      const text = await f.text();
+      const rows = text.trim().split(/\r?\n/).filter((row) => row.trim()).map((row) => {
+        if (!row.includes('"')) return row.split(/[,;\t]/).map((cell) => cell.trim());
+        return (row.match(/"(?:[^"]|"")*"(?=,|$)|[^,]+|(?<=,)(?=,|$)/g) ?? [])
+          .map((cell) => cell.startsWith('"') ? cell.slice(1, -1).replaceAll('""', '"') : cell.trim());
+      });
+      const header = rows[0] ?? [];
+      const hasHeader = /^(name|layer)$/i.test(header[0] ?? "") && !Number.isFinite(Number(header[1]));
       const body = hasHeader ? rows.slice(1) : rows;
-      const parsed: Layer[] = body
-        .filter((r) => r.length >= 3 && r[0])
-        .map((r) => ({
+      const uncertaintyColumn = header.indexOf("interval_uncertainty_pct");
+      const resultsCsv = header.includes("depth_m");
+      const parsed = body.map((row, i): Layer => {
+        const [name, time, velocity] = row;
+        const uncertainty = row[uncertaintyColumn >= 0 ? uncertaintyColumn : resultsCsv ? -1 : 3];
+        const candidate = {
           id: uid(),
-          name: r[0],
-          topTwt: Number(r[1]),
-          velocity: Number(r[2]),
-          uncertaintyPct: r[3] ? Number(r[3]) : 5,
-          color: LITHOLOGY_PRESETS.find((p) => p.name.toLowerCase() === r[0].toLowerCase())?.color ?? "#94a3b8",
-        }))
-        .filter((l) => Number.isFinite(l.topTwt) && Number.isFinite(l.velocity));
-      if (!parsed.length) throw new Error("No valid rows");
+          name,
+          topTwt: time ? Number(time) : NaN,
+          velocity: velocity ? Number(velocity) : NaN,
+          uncertaintyPct: uncertainty ? Number(uncertainty) : 5,
+          color: LITHOLOGY_PRESETS.find((preset) => preset.name.toLowerCase() === name?.toLowerCase())?.color ?? "#94a3b8",
+        };
+        if (!name || !layerSchema.safeParse(candidate).success) {
+          throw new Error(`CSV row ${i + (hasHeader ? 2 : 1)}: check the layer name, TWT, velocity and uncertainty.`);
+        }
+        return candidate;
+      });
+      if (!parsed.length) throw new Error("CSV contains no layers.");
       setLayers(parsed);
       toast.success(`Imported ${parsed.length} layers`);
     } catch (err) {
-      toast.error("CSV format: name,twt_ms,velocity_ms,[uncert_pct]");
+      toast.error(err instanceof Error ? err.message : "Could not read the CSV.");
     } finally {
       if (fileRef.current) fileRef.current.value = "";
     }
   };
 
   const exportCsv = () => {
-    const head = "layer,top_twt_ms,interval_velocity_mps,depth_m,thickness_m,depth_error_m,depth_error_pct\n";
-    const body = horizons
-      .map(
-        (h) =>
-          `${h.name},${h.twt},${h.velocity.toFixed(1)},${h.depth.toFixed(2)},${h.thickness.toFixed(2)},${h.depthErrorM.toFixed(2)},${h.depthErrorPct.toFixed(2)}`,
-      )
-      .join("\n");
+    const head = "layer,top_twt_ms,interval_velocity_mps,depth_m,thickness_m,depth_error_m,depth_error_pct,interval_uncertainty_pct,depth_convention,uncertainty_method\n";
+    const byId = new Map(layers.map((layer) => [layer.id, layer]));
+    const body = horizons.map((h) => [
+      csvCell(h.name), h.twt, h.velocity, h.depth.toFixed(2), h.thickness.toFixed(2),
+      h.depthErrorM.toFixed(2), h.depthErrorPct.toFixed(2), byId.get(h.id)?.uncertaintyPct ?? 5,
+      csvCell("One-way depth from layered interval velocity; thickness = V × ΔTWT / 2000"),
+      csvCell("Linear sum of interval thickness × fractional velocity uncertainty"),
+    ].join(",")).join("\n");
     downloadBlob(head + body, "depth_profile.csv", "text/csv");
   };
 
@@ -263,10 +268,56 @@ function Index() {
     exportContainerAsPng("[data-export-twt-depth]", "twt_depth_function.png", "TWT–Depth chart");
 
   const applyDix = () => {
-    const derived = buildDixLayers(rmsText);
-    if (!derived.length) return toast.error("Need at least 2 TWT,Vrms rows");
-    setLayers(derived);
-    toast.success(`Derived ${derived.length} interval velocities via Dix`);
+    try {
+      const derived = buildDixLayers(rmsText);
+      setLayers(derived);
+      setRmsError("");
+      toast.success(`Derived ${derived.length} interval velocities via Dix`);
+    } catch (error) {
+      setRmsError(error instanceof Error ? error.message : "Invalid RMS picks.");
+    }
+  };
+
+  const readCheckshots = (text: string): CheckshotPick[] =>
+    parsePicks(text, "checkshot").map(({ twt, value }) => ({ twt, depth: value }));
+
+  const applyCheckshots = (calibrate: boolean) => {
+    try {
+      const picks = readCheckshots(checkshotText);
+      if (calibrate) {
+        if (picks[0].twt !== 0 || picks[0].depth !== 0) {
+          throw new Error("For calibration, start with 0 ms, 0 m at the model datum.");
+        }
+        const intervals = checkshotIntervals(picks);
+        if (intervals.some(({ vint }) => !Number.isFinite(vint) || vint <= 0)) {
+          throw new Error("Checkshots produced an invalid interval velocity.");
+        }
+        setLayers(intervalLayers(intervals, 5));
+      }
+      setCheckshots(picks);
+      setCheckshotError("");
+    } catch (error) {
+      setCheckshotError(error instanceof Error ? error.message : "Invalid checkshots.");
+    }
+  };
+
+  const importProject = (project: SeisDepthProject) => {
+    setLayers(project.layers.map((layer) => ({ ...layer, id: uid() })));
+    setRmsText(project.rmsText);
+    setCheckshotText(project.checkshotText);
+    setMaxTwt(project.maxTwt);
+    setShowProfileLabels(project.showProfileLabels);
+    setShowReferenceLines(project.showReferenceLines);
+    setShowFunctionLabels(project.showFunctionLabels);
+    setExportDpi(project.exportDpi);
+    setRmsError("");
+    setCheckshotError("");
+    try {
+      setCheckshots(project.checkshotText.trim() ? readCheckshots(project.checkshotText) : []);
+    } catch (error) {
+      setCheckshots([]);
+      setCheckshotError(error instanceof Error ? error.message : "Invalid checkshots.");
+    }
   };
 
   return (
@@ -298,7 +349,12 @@ function Index() {
             <Button asChild variant="outline" size="sm">
               <a href="https://github.com/yasishzd29/seisdepth/issues">Feedback on GitHub</a>
             </Button>
-            <SavedModels layers={layers} onLoad={(ls) => setLayers(ls.map((l) => ({ ...l, id: uid() })))} />
+            <SavedModels
+              layers={layers}
+              onLoad={(ls) => setLayers(ls.map((l) => ({ ...l, id: uid() })))}
+              project={{ version: 2, layers, rmsText, checkshotText, maxTwt, showProfileLabels, showReferenceLines, showFunctionLabels, exportDpi }}
+              onImportProject={importProject}
+            />
           </div>
         </div>
       </header>
@@ -331,12 +387,39 @@ function Index() {
                     aria-label="TWT and RMS velocity pairs input"
                     className="w-full h-28 rounded-md border bg-background p-2 font-mono text-xs"
                     value={rmsText}
-                    onChange={(e) => setRmsText(e.target.value)}
+                    onChange={(e) => { setRmsText(e.target.value); setRmsError(""); }}
+                    aria-invalid={Boolean(rmsError)}
+                    aria-describedby={rmsError ? "rms-error" : undefined}
                   />
+                  {rmsError && <p id="rms-error" role="alert" className="text-sm text-destructive">{rmsError}</p>}
                   <Button size="sm" onClick={applyDix}>
                     Compute interval velocities
                   </Button>
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle as="h2" className="text-base">Well checkshots</CardTitle>
+              <CardDescription>Compare observed depths with the current model or derive velocities between picks.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Label htmlFor="checkshot-input" className="text-xs">TWT (ms), observed depth (m)</Label>
+              <textarea
+                id="checkshot-input"
+                className="w-full h-24 rounded-md border bg-background p-2 font-mono text-xs"
+                placeholder={"0,0\n800,600\n1600,1450"}
+                value={checkshotText}
+                onChange={(e) => { setCheckshotText(e.target.value); setCheckshots([]); setCheckshotError(""); }}
+                aria-invalid={Boolean(checkshotError)}
+                aria-describedby={checkshotError ? "checkshot-error" : undefined}
+              />
+              {checkshotError && <p id="checkshot-error" role="alert" className="text-sm text-destructive">{checkshotError}</p>}
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => applyCheckshots(false)}>Compare depths</Button>
+                <Button size="sm" onClick={() => applyCheckshots(true)}>Replace layers</Button>
               </div>
             </CardContent>
           </Card>
@@ -454,13 +537,24 @@ function Index() {
 
         {/* Right: Visualization + table */}
         <div className="space-y-4">
+          <div className="rounded-md border bg-card px-4 py-3 text-sm" aria-label="Horizon inspector">
+            {active ? (
+              <>
+                <p className="font-semibold">{active.name}</p>
+                <p className="text-muted-foreground tabular-nums">
+                  {active.twt} ms TWT · {active.depth.toFixed(1)} m depth · {active.velocity.toFixed(1)} m/s below top ·{" "}
+                  {active.thickness.toFixed(1)} m to top · ±{active.depthErrorM.toFixed(1)} m ({active.depthErrorPct.toFixed(1)}%)
+                </p>
+              </>
+            ) : <p className="text-muted-foreground">Select a layer in a profile or the results table to inspect its horizon.</p>}
+          </div>
           <div className="grid grid-cols-2 gap-4" data-export-svg>
             <ProfileChart
               title="Time domain"
               yLabel="TWT (ms)"
               yMax={maxTwt}
               horizons={horizons}
-              curve={curve.map((p) => ({ x: 0, y: p.twt }))}
+              activeId={active?.id} onHover={setHoveredId} onSelect={selectHorizon} selectedId={selectedId}
               accessor="twt"
               showLabels={showProfileLabels}
             />
@@ -469,7 +563,7 @@ function Index() {
               yLabel="Depth (m)"
               yMax={maxDepth * 1.02 || 100}
               horizons={horizons}
-              curve={curve.map((p) => ({ x: 0, y: p.depth }))}
+              activeId={active?.id} onHover={setHoveredId} onSelect={selectHorizon} selectedId={selectedId}
               accessor="depth"
               showLabels={showProfileLabels}
             />
@@ -483,7 +577,7 @@ function Index() {
                   <CardDescription>Cumulative depth at each TWT step (one-way depth model).</CardDescription>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <Select value={String(exportDpi)} onValueChange={(v) => setExportDpi(Number(v))}>
+                  <Select value={String(exportDpi)} onValueChange={(v) => setExportDpi(Number(v) as SeisDepthProject["exportDpi"])}>
                     <SelectTrigger className="h-9 w-[110px]" aria-label="PNG export DPI">
                       <SelectValue />
                     </SelectTrigger>
@@ -521,6 +615,8 @@ function Index() {
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis
                       dataKey="twt"
+                      type="number"
+                      domain={[0, maxTwt]}
                       tick={{ fontSize: 11 }}
                       label={{ value: "TWT (ms)", position: "insideBottom", offset: -8, fontSize: 12 }}
                     />
@@ -531,11 +627,11 @@ function Index() {
                       label={{ value: "Depth (m)", angle: -90, position: "insideLeft", fontSize: 12 }}
                     />
                     <Tooltip formatter={(v: number) => v.toFixed(1)} />
-                    <Line type="monotone" dataKey="depth" stroke="#0ea5e9" dot={false} strokeWidth={2} />
+                    <Line type="linear" dataKey="depth" stroke="#0ea5e9" dot={false} strokeWidth={2} />
                     {showReferenceLines &&
                       horizons.map((h) => (
                         <ReferenceLine
-                          key={h.name}
+                          key={h.id}
                           x={h.twt}
                           stroke={h.color}
                           strokeDasharray="4 3"
@@ -546,16 +642,44 @@ function Index() {
                           }
                         />
                       ))}
+                    {active && <ReferenceDot x={active.twt} y={active.depth} r={6} fill="white" stroke={active.color} strokeWidth={3} />}
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </CardContent>
           </Card>
 
+          {checkshots.length > 0 && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle as="h2" className="text-base">Checkshot residuals</CardTitle>
+                <CardDescription>Observed minus modelled depth. Positive values indicate a deeper observation.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader><TableRow>
+                    <TableHead>TWT (ms)</TableHead><TableHead>Observed (m)</TableHead>
+                    <TableHead>Modelled (m)</TableHead><TableHead>Residual (m)</TableHead>
+                  </TableRow></TableHeader>
+                  <TableBody>
+                    {checkshots.map(({ twt, depth }) => {
+                      const predicted = depthAtTwt(horizons, twt);
+                      return <TableRow key={twt}>
+                        <TableCell>{twt}</TableCell><TableCell>{depth.toFixed(1)}</TableCell>
+                        <TableCell>{predicted?.toFixed(1) ?? "—"}</TableCell>
+                        <TableCell>{predicted === null ? "—" : (depth - predicted).toFixed(1)}</TableCell>
+                      </TableRow>;
+                    })}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader className="pb-3">
               <CardTitle as="h2" className="text-base">Converted horizons</CardTitle>
-              <CardDescription>Per-layer depths with propagated uncertainty.</CardDescription>
+              <CardDescription>Select a layer to highlight its horizon across the plots.</CardDescription>
             </CardHeader>
             <CardContent>
               <Table>
@@ -563,8 +687,8 @@ function Index() {
                   <TableRow>
                     <TableHead>Layer</TableHead>
                     <TableHead className="text-right">TWT (ms)</TableHead>
-                    <TableHead className="text-right">V (m/s)</TableHead>
-                    <TableHead className="text-right">Thickness (m)</TableHead>
+                    <TableHead className="text-right">V below top (m/s)</TableHead>
+                    <TableHead className="text-right">Thickness to top (m)</TableHead>
                     <TableHead className="text-right">Depth (m)</TableHead>
                     <TableHead className="text-right">± (m)</TableHead>
                     <TableHead className="text-right">Error %</TableHead>
@@ -572,9 +696,15 @@ function Index() {
                 </TableHeader>
                 <TableBody>
                   {horizons.map((h) => (
-                    <TableRow key={h.name + h.twt}>
-                      <TableCell className="flex items-center gap-2">
-                        <div className="size-3 rounded-sm" style={{ background: h.color }} /> {h.name}
+                    <TableRow key={h.id} data-state={active?.id === h.id ? "selected" : undefined}
+                      onMouseEnter={() => setHoveredId(h.id)} onMouseLeave={() => setHoveredId(null)}>
+                      <TableCell>
+                        <button type="button" className="flex items-center gap-2 text-left underline-offset-2 hover:underline"
+                          onClick={() => selectHorizon(h.id)} onFocus={() => setHoveredId(h.id)}
+                          onBlur={() => setHoveredId(null)} aria-pressed={selectedId === h.id}>
+                          <span className="size-3 shrink-0 rounded-sm" style={{ background: h.color }} />
+                          {h.name}
+                        </button>
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{h.twt.toFixed(0)}</TableCell>
                       <TableCell className="text-right tabular-nums">{h.velocity.toFixed(0)}</TableCell>
@@ -605,12 +735,19 @@ function ProfileChart({
   horizons,
   accessor,
   showLabels,
+  activeId,
+  selectedId,
+  onHover,
+  onSelect,
 }: {
   title: string;
   yLabel: string;
   yMax: number;
   horizons: ReturnType<typeof convertLayers>;
-  curve: { x: number; y: number }[];
+  activeId?: string;
+  selectedId: string | null;
+  onHover: (id: string | null) => void;
+  onSelect: (id: string) => void;
   accessor: "twt" | "depth";
   showLabels: boolean;
 }) {
@@ -642,17 +779,26 @@ function ProfileChart({
           <div className="absolute inset-y-0 left-12 right-0">
             {bands.map((b) => {
               const top = (b.top / yMax) * 100;
-              const height = ((b.bottom - b.top) / yMax) * 100;
+              const height = ((Math.min(b.bottom, yMax) - b.top) / yMax) * 100;
               if (height <= 0) return null;
               return (
-                <div
-                  key={b.name + b.top}
-                  className="absolute left-0 right-0 border-t border-foreground/20 flex items-center px-3 text-xs font-medium"
+                <button
+                  type="button"
+                  key={b.id}
+                  aria-label={`Inspect ${b.name} in ${title}`}
+                  aria-pressed={selectedId === b.id}
+                  onClick={() => onSelect(b.id)}
+                  onMouseEnter={() => onHover(b.id)}
+                  onMouseLeave={() => onHover(null)}
+                  onFocus={() => onHover(b.id)}
+                  onBlur={() => onHover(null)}
+                  className="absolute left-0 right-0 border-t border-foreground/20 flex items-center px-3 text-left text-xs font-medium"
                   style={{
                     top: `${top}%`,
                     height: `${height}%`,
                     background: b.color,
                     color: contrastText(b.color),
+                    boxShadow: activeId === b.id ? "inset 0 0 0 3px currentColor" : undefined,
                   }}
                   title={`${b.name} — V=${b.velocity} m/s`}
                 >
@@ -661,7 +807,7 @@ function ProfileChart({
                       {b.name} · {b.velocity.toFixed(0)} m/s
                     </span>
                   )}
-                </div>
+                </button>
               );
             })}
           </div>

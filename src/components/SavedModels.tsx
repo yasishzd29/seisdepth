@@ -9,6 +9,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FolderOpen, Save, Trash2, Download, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { projectSchema, type SeisDepthProject } from "@/lib/project";
 import type { Layer } from "@/lib/twt-depth";
 
 
@@ -31,9 +32,11 @@ function readModels(): SavedModel[] {
 type Props = {
   layers: Layer[];
   onLoad: (layers: Layer[]) => void;
+  project: SeisDepthProject;
+  onImportProject: (project: SeisDepthProject) => void;
 };
 
-export function SavedModels({ layers, onLoad }: Props) {
+export function SavedModels({ layers, onLoad, project, onImportProject }: Props) {
   const [open, setOpen] = useState(false);
   const [models, setModels] = useState<SavedModel[]>([]);
   const [name, setName] = useState("");
@@ -66,25 +69,24 @@ export function SavedModels({ layers, onLoad }: Props) {
         topTwt: Number(x.topTwt),
         velocity: Number(x.velocity),
         color: typeof x.color === "string" ? x.color : "#94a3b8",
-        uncertaintyPct: Number(x.uncertaintyPct) || 5,
+        uncertaintyPct: x.uncertaintyPct == null || !Number.isFinite(Number(x.uncertaintyPct)) ? 5 : Number(x.uncertaintyPct),
       }))
-      .filter((l) => Number.isFinite(l.topTwt) && Number.isFinite(l.velocity));
+      .filter((l) => Number.isFinite(l.topTwt) && l.topTwt >= 0 && Number.isFinite(l.velocity) && l.velocity > 0 && (l.uncertaintyPct ?? 0) >= 0);
   };
 
   const exportJson = () => {
     const payload = {
-      version: 1,
+      ...project,
       exportedAt: new Date().toISOString(),
-      layers: JSON.parse(JSON.stringify(layers)),
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `seisdepth_model_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `seisdepth_project_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("Model exported as JSON");
+    toast.success("Project exported as JSON");
   };
 
   const importJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -93,6 +95,13 @@ export function SavedModels({ layers, onLoad }: Props) {
     try {
       const text = await f.text();
       const parsed = JSON.parse(text);
+      if (parsed?.version === 2) {
+        const result = projectSchema.safeParse(parsed);
+        if (!result.success) throw new Error("Invalid SeisDepth project file");
+        onImportProject(result.data);
+        toast.success("Project imported");
+        return;
+      }
       const rawLayers = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.layers) ? parsed.layers : null;
       if (!Array.isArray(rawLayers) || rawLayers.length === 0) {
         throw new Error("File must contain an array of layers or an object with a layers array");

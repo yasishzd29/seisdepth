@@ -8,6 +8,7 @@ export interface Layer {
 }
 
 export interface ConvertedHorizon {
+  id: string;
   name: string;
   twt: number; // ms
   depth: number; // m
@@ -38,6 +39,7 @@ export function convertLayers(layers: Layer[]): ConvertedHorizon[] {
     const uPct = (i === 0 ? layer.uncertaintyPct : sorted[i - 1].uncertaintyPct) ?? 5;
     const err = prevErr + Math.abs(thickness) * (uPct / 100);
     out.push({
+      id: layer.id,
       name: layer.name,
       twt: layer.topTwt,
       depth,
@@ -55,28 +57,19 @@ export function convertLayers(layers: Layer[]): ConvertedHorizon[] {
 }
 
 /**
- * Build a dense TWT->Depth curve (1 ms steps) up to maxTwt using a layered model.
+ * Sample the depth curve at uniform steps and exact layer boundaries.
  */
 export function buildTwtDepthCurve(layers: Layer[], maxTwt: number, step = 5) {
-  const sorted = [...layers].sort((a, b) => a.topTwt - b.topTwt);
-  const pts: { twt: number; depth: number }[] = [];
-  let depth = 0;
-  let prevTwt = 0;
-  let layerIdx = 0;
-  const getVelAt = (twt: number) => {
-    while (layerIdx + 1 < sorted.length && sorted[layerIdx + 1].topTwt <= twt) layerIdx++;
-    return sorted[layerIdx]?.velocity ?? 1500;
-  };
-  // reset
-  layerIdx = 0;
-  for (let t = 0; t <= maxTwt; t += step) {
-    const dt = t - prevTwt;
-    const v = getVelAt(prevTwt);
-    depth += (v * dt) / (2 * 1000);
-    pts.push({ twt: t, depth });
-    prevTwt = t;
+  const horizons = convertLayers(layers);
+  const times = new Set([0, maxTwt]);
+  for (let t = step; t < maxTwt; t += step) times.add(t);
+  for (const horizon of horizons) {
+    if (horizon.twt >= 0 && horizon.twt <= maxTwt) times.add(horizon.twt);
   }
-  return pts;
+  return [...times].sort((a, b) => a - b).map((twt) => ({
+    twt,
+    depth: depthAtTwt(horizons, twt) ?? 1500 * twt / 2000,
+  }));
 }
 
 /**
@@ -123,4 +116,13 @@ export function checkshotIntervals(picks: CheckshotPick[]): { topTwt: number; vi
     out.push({ topTwt: s[i - 1].twt, vint });
   }
   return out;
+}
+
+/** Evaluate piecewise interval velocities at an exact TWT, including between plotted samples. */
+export function depthAtTwt(horizons: ConvertedHorizon[], twt: number): number | null {
+  for (let i = horizons.length - 1; i >= 0; i--) {
+    const horizon = horizons[i];
+    if (horizon.twt <= twt) return horizon.depth + horizon.velocity * (twt - horizon.twt) / 2000;
+  }
+  return horizons.length ? horizons[0].velocity * twt / 2000 : null;
 }
