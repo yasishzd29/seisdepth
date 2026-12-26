@@ -86,7 +86,7 @@ function AuthPage() {
             <CardDescription>Sign in to save your velocity models and projects.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button type="button" variant="outline" className="w-full mb-4" onClick={handleGoogle} disabled={loading}>
+            <Button type="button" variant="outline" className="w-full mb-4" onClick={handleGoogle} disabled={loading || import.meta.env.VITE_SEISDEPTH_STAGING === "1"}>
               Continue with Google
             </Button>
             <div className="relative my-4">
